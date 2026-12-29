@@ -4,97 +4,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>CheerCoach AI V5</title>
+  <title>CheerCoach Pro V6</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
-    body{background:#0f172a;color:#f8fafc;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-    header{background:#1e293b;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
-    h1{font-size:.95rem;color:#38bdf8}.badge{font-size:.7rem;padding:4px 8px;border-radius:12px;background:#334155;font-weight:700}
-    .vp{flex:1;position:relative;background:#000;overflow:hidden}
-    video,canvas{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}canvas{pointer-events:none}
-    .fb{position:absolute;bottom:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:4px;max-height:42%;overflow-y:auto;pointer-events:none}
-    .card{background:rgba(15,23,42,.94);padding:7px 10px;border-radius:8px;border-left:4px solid #38bdf8}
-    .card.good{border-left-color:#22c55e}.card.bad{border-left-color:#ef4444}.card.warn{border-left-color:#f59e0b}
-    .card b{display:block;font-size:.82rem;margin-bottom:1px}.card span{display:block;font-size:.75rem;color:#e2e8f0}
-    .tbar{background:#0f172a;padding:6px 12px;display:none;align-items:center;gap:8px;border-top:1px solid #334155}.tbar.on{display:flex}
+    body{background:#090d16;color:#f8fafc;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+    header{background:#111827;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+    h1{font-size:.95rem;color:#38bdf8}.badge{font-size:.7rem;padding:4px 8px;border-radius:12px;background:#1f2937;font-weight:700}
+    .vp{flex:1;position:relative;background:#000;overflow:hidden;touch-action:none}
+    video,canvas{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}#drawCv{z-index:5}
+    .report{position:absolute;inset:10px;background:rgba(9,13,22,.96);border:1px solid #38bdf8;border-radius:12px;padding:12px;z-index:10;display:none;flex-direction:column;gap:8px;overflow-y:auto}
+    .report.on{display:flex}
+    .ritem{background:#111827;padding:8px 10px;border-radius:8px;border-left:4px solid #38bdf8;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .ritem.bad{border-left-color:#ef4444}.ritem.warn{border-left-color:#f59e0b}.ritem.good{border-left-color:#22c55e}
+    .ritem b{font-size:.82rem;display:block}.ritem span{font-size:.74rem;color:#cbd5e1}
+    .jump{background:#38bdf8;color:#090d16;border:none;padding:6px 8px;border-radius:6px;font-size:.72rem;font-weight:800;white-space:nowrap}
+    .tbar{background:#111827;padding:6px 10px;display:none;align-items:center;gap:6px}.tbar.on{display:flex}
     input[type="range"]{flex:1;accent-color:#38bdf8;height:24px}
-    .spd{background:#334155;color:#38bdf8;border:1px solid #38bdf8;padding:4px 8px;border-radius:6px;font-size:.75rem;font-weight:700}
-    .bar{background:#1e293b;padding:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-    select{grid-column:span 3;background:#334155;color:#fff;border:none;padding:9px;border-radius:8px;font-weight:600}
-    button,label{background:#334155;color:#fff;border:none;padding:10px 4px;border-radius:8px;font-size:.78rem;font-weight:700;text-align:center}
-    .pri{background:#38bdf8;color:#0f172a}input[type="file"]{display:none}
+    .mini{background:#1f2937;color:#38bdf8;border:1px solid #374151;padding:5px 8px;border-radius:6px;font-size:.75rem;font-weight:700}
+    .bar{background:#111827;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    select{grid-column:span 4;background:#1f2937;color:#fff;border:none;padding:8px;border-radius:8px;font-weight:600;font-size:.82rem}
+    button,label{background:#1f2937;color:#fff;border:none;padding:9px 2px;border-radius:8px;font-size:.74rem;font-weight:700;text-align:center}
+    .pri{background:#38bdf8;color:#090d16}.act{background:#f59e0b;color:#090d16}input[type="file"]{display:none}
   </style>
 </head>
 <body>
-<header><h1>🎀 CheerCoach AI</h1><span id="st" class="badge">⏳ Lade Full-KI...</span></header>
-<div class="vp"><video id="v" playsinline webkit-playsinline muted loop></video><canvas id="cv"></canvas><div class="fb" id="fb"><div class="card"><b>Speed & Timing Coach</b><span>Misst Dip-Umkehrzeit, Abwurf-Explosion & Catch.</span></div></div></div>
-<div class="tbar" id="tbar"><input type="range" id="scr" min="0" max="100" step="0.01" value="0" /><button class="spd" id="spd">1.0x</button></div>
+<header><h1>🎀 CheerCoach Pro</h1><span id="st" class="badge">⏳ Lade KI...</span></header>
+<div class="vp"><video id="v" playsinline webkit-playsinline muted></video><canvas id="cv"></canvas><canvas id="drawCv"></canvas>
+  <div class="report" id="rep"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#38bdf8">📊 Stunt-Auswertung</b><button class="mini" id="closeRep">✕</button></div><div id="repList" style="display:flex;flex-direction:column;gap:6px"></div></div>
+</div>
+<div class="tbar" id="tbar"><button class="mini" id="prevF">◀</button><input type="range" id="scr" min="0" max="100" step="0.01" value="0" /><button class="mini" id="nextF">▶</button><button class="mini" id="spd">0.5x</button></div>
 <div class="bar">
   <select id="md"><option value="p">Partner Stunt (Toss / Cupie)</option><option value="2">Group: Two-Leg (Prep / Ext)</option><option value="1">Group: One-Leg (Liberty / Stretch)</option></select>
-  <button id="cam" class="pri">📷 Kamera</button><label class="pri">📁 Video<input type="file" id="up" accept="video/*"></label><button id="pb">⏯️ Pause</button>
+  <label class="pri">📁 Video<input type="file" id="up" accept="video/*"></label><button id="pb">⏯️ Play</button><button id="pen">✏️ Stift</button><button id="showRep" class="act">📊 Bericht</button>
 </div>
 <script type="module">
-  const $ = id => document.getElementById(id), st = $("st"), fb = $("fb"), v = $("v"), cv = $("cv"), ctx = cv.getContext("2d");
+  const $ = id => document.getElementById(id), st = $("st"), v = $("v"), cv = $("cv"), ctx = cv.getContext("2d"), dcv = $("drawCv"), dctx = dcv.getContext("2d");
   const cdn = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AbWVkaWFwaXBlL3Rhc2tzLXZpc2lvbkAwLjEwLjE0");
   const mdl = atob("aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL21lZGlhcGlwZS1tb2RlbHMvcG9zZV9sYW5kbWFya2VyL3Bvc2VfbGFuZG1hcmtlcl9mdWxsL2Zsb2F0MTYvMS9wb3NlX2xhbmRtYXJrZXJfZnVsbC50YXNr");
-  let pl, DU, PL, lt = -1, ltu = 0, si = 0, pY = null, pT = null, dipT = 0, pkV = 0, vh = [];
+  let pl, DU, PL, lt = -1, penOn = false, drawing = false, log = [], pY = null, pT = null, spdIdx = 1;
   const spds = [1.0, 0.5, 0.25];
-  (async () => { try { const mp = await import(cdn + "/vision_bundle.mjs"); PL = mp.PoseLandmarker; DU = mp.DrawingUtils; const vs = await mp.FilesetResolver.forVisionTasks(cdn + "/wasm"); pl = await PL.createFromOptions(vs, { baseOptions: { modelAssetPath: mdl, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 5, minPoseDetectionConfidence: 0.2, minPosePresenceConfidence: 0.2, minTrackingConfidence: 0.2 }); st.textContent = "✅ Coach V5 Bereit"; st.style.background = "#166534"; } catch (e) { st.textContent = "❌ " + e.message; } })();
-  $("spd").onclick = () => { si = (si + 1) % 3; v.playbackRate = spds[si]; $("spd").textContent = spds[si].toFixed(2).replace(".00", ".0") + "x"; };
-  $("scr").oninput = () => { if (v.duration) { v.pause(); v.currentTime = ($("scr").value / 100) * v.duration; ltu = 0; pY = null; vh = []; } };
+  (async () => { try { const mp = await import(cdn + "/vision_bundle.mjs"); PL = mp.PoseLandmarker; DU = mp.DrawingUtils; const vs = await mp.FilesetResolver.forVisionTasks(cdn + "/wasm"); pl = await PL.createFromOptions(vs, { baseOptions: { modelAssetPath: mdl, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 5, minPoseDetectionConfidence: 0.2, minPosePresenceConfidence: 0.2, minTrackingConfidence: 0.2 }); st.textContent = "✅ Coach Bereit"; st.style.background = "#166534"; } catch (e) { st.textContent = "❌ " + e.message; } })();
+  $("spd").onclick = () => { spdIdx = (spdIdx + 1) % 3; v.playbackRate = spds[spdIdx]; $("spd").textContent = spds[spdIdx] + "x"; };
+  $("prevF").onclick = () => { v.pause(); v.currentTime = Math.max(0, v.currentTime - 0.04); };
+  $("nextF").onclick = () => { v.pause(); v.currentTime = Math.min(v.duration || 0, v.currentTime + 0.04); };
+  $("scr").oninput = () => { if (v.duration) { v.pause(); v.currentTime = ($("scr").value / 100) * v.duration; } };
+  $("pen").onclick = () => { penOn = !penOn; $("pen").classList.toggle("act", penOn); if (!penOn) dctx.clearRect(0, 0, dcv.width, dcv.height); };
+  dcv.onpointerdown = e => { if (!penOn) return; drawing = true; dctx.strokeStyle = "#f59e0b"; dctx.lineWidth = 3; dctx.beginPath(); dctx.moveTo(e.offsetX, e.offsetY); };
+  dcv.onpointermove = e => { if (drawing) { dctx.lineTo(e.offsetX, e.offsetY); dctx.stroke(); } };
+  dcv.onpointerup = () => drawing = false;
   const ang = (a, b, c) => { let d = Math.abs((Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x)) * 180 / Math.PI); return Math.round(d > 180 ? 360 - d : d); };
-  function drawGraph() {
-    if (vh.length < 2) return; const w = 110, h = 45, x0 = cv.width - w - 10, y0 = 10;
-    ctx.fillStyle = "rgba(15,23,42,.75)"; ctx.fillRect(x0, y0, w, h); ctx.strokeStyle = "#475569"; ctx.beginPath(); ctx.moveTo(x0, y0 + h / 2); ctx.lineTo(x0 + w, y0 + h / 2); ctx.stroke();
-    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
-    vh.forEach((val, i) => { const x = x0 + (i / 30) * w, y = Math.max(y0, Math.min(y0 + h, y0 + h / 2 - val * 0.25)); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
-    ctx.stroke(); ctx.fillStyle = "#94a3b8"; ctx.font = "10px sans-serif"; ctx.fillText("SPEED-KURVE", x0 + 4, y0 + 10);
-  }
-  function analyze(s, t) {
-    if (!s.length) return [{ t: "", h: "Keine Personen im Bild", p: "Gruppe komplett im Bild platzieren." }];
-    const f = s[0], bases = s.slice(1), out = [], m = $("md").value;
-    const hY = (f[23].y + f[24].y) / 2, dt = pT !== null ? Math.max(0.01, t - pT) : 0.033, vel = pY !== null ? ((pY - hY) / dt) * 100 : 0;
-    pY = hY; pT = t; vh.push(vel); if (vh.length > 30) vh.shift();
-    if (vel < -18) { if (!dipT) dipT = t; pkV = 0; } if (vel > 20 && vel > pkV) pkV = Math.round(vel);
-    const fH = Math.round((ang(f[11], f[23], f[25]) + ang(f[12], f[24], f[26])) / 2), fK = Math.min(ang(f[23], f[25], f[27]), ang(f[24], f[26], f[28]));
-    if (vel < -18) out.push({ t: "warn", h: "DIP: Abwärts-Speed " + Math.abs(Math.round(vel)) + "%/s", p: "Schnell & tief dippen, unten sofort explosiv zünden!" });
-    else if (vel > 20) {
-      const ms = dipT ? Math.round((t - dipT) * 1000) : 0; dipT = 0;
-      if (ms > 380) out.push({ t: "bad", h: "DRIVE: Zu lange im Dip (" + ms + "ms)!", p: "Umkehrpunkt war zu träge – direkt aus dem Dip abdrücken!" });
-      out.push({ t: vel > 65 ? "good" : "warn", h: "DRIVE: Explosions-Speed " + Math.round(vel) + "%/s", p: vel > 65 ? "Starker Abwurf-Impuls!" : "Mehr Bein-Explosion! Speed ist noch zu langsam." });
-    } else {
-      if (pkV > 0 && pkV < 55) out.push({ t: "warn", h: "SPEED: Toss zu langsam (" + pkV + "%/s)", p: "Mehr Beschleunigung aus Beinen & Hüfte." });
-      if (vel < -10 && hY < 0.55) out.push({ t: "bad", h: "CATCH: Stunt sackt oben durch!", p: "Base: Arme sofort locken! Flyer: Schultern hoch." });
-      if (bases.length) {
-        const b = bases[0], bA = Math.max(ang(b[11], b[13], b[15]), ang(b[12], b[14], b[16])), dr = Math.round(Math.abs(((f[23].x + f[24].x) / 2) - ((b[11].x + b[12].x) / 2)) * 100);
-        if (dr > 8) out.push({ t: "bad", h: "HOLD: Schwerpunkt verschoben!", p: "Base steht nicht direkt unter Flyer-Hüfte." });
-        if (bA < 158) out.push({ t: "warn", h: "HOLD: Base Arme weich (" + bA + "°)", p: "Ellbogen oben komplett strecken." });
-      }
-      if (fH < 162) out.push({ t: "bad", h: "HOLD: Flyer Hüfte knickt ab (" + fH + "°)", p: "Po festmachen & Hüfte vorschieben." });
-      if (m !== "1" && fK < 165) out.push({ t: "bad", h: "HOLD: Flyer Knie weich (" + fK + "°)", p: "Beide Knie durchlocken!" });
-      if (!out.length) out.push({ t: "good", h: "HOLD: Stabiler Lockout (" + (pkV ? "Peak " + pkV + "%/s" : "Haltung top") + ")", p: "Sauberes Timing und ruhiger Stand." });
+  function buildReport() {
+    const list = $("repList"); list.innerHTML = "";
+    if (log.length < 5) { list.innerHTML = "<div class='ritem'><div><b>Zu wenig Daten</b><span>Video einmal abspielen.</span></div></div>"; $("rep").classList.add("on"); return; }
+    const issues = [], dip = log.filter(x => x.vel < -20), drv = log.filter(x => x.vel > 25), hld = log.filter(x => Math.abs(x.vel) <= 15 && x.hY < 0.55);
+    if (dip.length && drv.length) {
+      const ms = Math.round((drv[0].t - dip[dip.length - 1].t) * 1000);
+      issues.push(ms > 300 ? { c: "bad", t: dip[dip.length - 1].t, h: "1. Zu lange Pause im Dip (" + ms + "ms)", p: "Umkehrpunkt unten war zu träge – Spannung ging verloren." } : { c: "good", t: dip[0].t, h: "1. Explosiver Umkehrpunkt (" + ms + "ms)", p: "Sauberes Rebound-Timing aus dem Dip." });
     }
-    return out;
+    const maxV = Math.max(...log.map(x => x.vel)), maxF = log.find(x => x.vel === maxV);
+    issues.push(maxV < 55 ? { c: "warn", t: maxF.t, h: "2. Abwurf-Speed zu gering (" + Math.round(maxV) + "%/s)", p: "Mehr Beschleunigung aus Beinen & Hüfte." } : { c: "good", t: maxF.t, h: "2. Starker Abwurf-Speed (" + Math.round(maxV) + "%/s)", p: "Gute Aufwärtsbeschleunigung." });
+    if (hld.length) {
+      const wH = hld.reduce((a, b) => a.fH < b.fH ? a : b), wD = hld.reduce((a, b) => a.dr > b.dr ? a : b);
+      if (wH.fH < 162) issues.push({ c: "bad", t: wH.t, h: "3. Flyer Hüfte knickt oben ab (" + wH.fH + "°)", p: "Po & Bauch oben aktiv festmachen." });
+      if (wD.dr > 8) issues.push({ c: "bad", t: wD.t, h: "4. Schwerpunkt verschoben", p: "Base steht nicht direkt unter der Flyer-Hüfte." });
+    }
+    issues.forEach(it => {
+      const d = document.createElement("div"); d.className = "ritem " + it.c;
+      d.innerHTML = "<div><b>" + it.h + "</b><span>" + it.p + "</span></div><button class='jump'>Zum Bild</button>";
+      d.querySelector("button").onclick = () => { $("rep").classList.remove("on"); v.pause(); v.currentTime = it.t; };
+      list.appendChild(d);
+    });
+    $("rep").classList.add("on");
   }
+  $("showRep").onclick = buildReport; $("closeRep").onclick = () => $("rep").classList.remove("on"); v.onended = buildReport;
   function loop() {
     if (v.videoWidth > 0 && pl) {
-      if (!v.paused && v.duration && !v.srcObject) $("scr").value = (v.currentTime / v.duration) * 100;
+      if (!v.paused && v.duration) $("scr").value = (v.currentTime / v.duration) * 100;
       if (v.currentTime !== lt) {
-        lt = v.currentTime; cv.width = v.videoWidth; cv.height = v.videoHeight;
+        lt = v.currentTime; cv.width = dcv.width = v.videoWidth; cv.height = dcv.height = v.videoHeight;
         const r = pl.detectForVideo(v, performance.now()); ctx.clearRect(0, 0, cv.width, cv.height);
-        if (r.landmarks && DU) {
+        if (r.landmarks && DU && r.landmarks.length) {
           const du = new DU(ctx), s = [...r.landmarks].sort((a, b) => ((a[23].y + a[24].y) / 2) - ((b[23].y + b[24].y) / 2));
-          s.forEach((lm, idx) => { du.drawConnectors(lm, PL.POSE_CONNECTIONS, { color: idx === 0 ? "#38bdf8" : "#f59e0b", lineWidth: 3 }); du.drawLandmarks(lm, { color: "#fff", radius: 2 }); ctx.fillStyle = idx === 0 ? "#38bdf8" : "#f59e0b"; ctx.font = "bold 15px sans-serif"; ctx.fillText(idx === 0 ? "FLYER" : "BASE " + idx, lm[0].x * cv.width, lm[0].y * cv.height - 10); });
-          const list = analyze(s, v.currentTime || performance.now() / 1000); drawGraph();
-          if (v.paused || performance.now() - ltu > 850) { ltu = performance.now(); fb.innerHTML = ""; list.forEach(x => { const d = document.createElement("div"); d.className = "card " + x.t; d.innerHTML = "<b>" + x.h + "</b><span>" + x.p + "</span>"; fb.appendChild(d); }); }
+          s.forEach((lm, idx) => { du.drawConnectors(lm, PL.POSE_CONNECTIONS, { color: idx === 0 ? "#38bdf8" : "#f59e0b", lineWidth: 3 }); du.drawLandmarks(lm, { color: "#fff", radius: 2 }); ctx.fillStyle = idx === 0 ? "#38bdf8" : "#f59e0b"; ctx.font = "bold 16px sans-serif"; ctx.fillText(idx === 0 ? "FLYER" : "BASE " + idx, lm[0].x * cv.width, lm[0].y * cv.height - 8); });
+          const f = s[0], b = s[1], hY = (f[23].y + f[24].y) / 2, dt = pT !== null ? Math.max(0.01, v.currentTime - pT) : 0.033;
+          const vel = pY !== null && dt < 0.2 ? ((pY - hY) / dt) * 100 : 0; pY = hY; pT = v.currentTime;
+          const fH = Math.round((ang(f[11], f[23], f[25]) + ang(f[12], f[24], f[26])) / 2), dr = b ? Math.round(Math.abs(((f[23].x + f[24].x) / 2) - ((b[11].x + b[12].x) / 2)) * 100) : 0;
+          if (!v.paused) log.push({ t: v.currentTime, vel, hY, fH, dr });
         }
       }
     }
     requestAnimationFrame(loop);
   }
-  $("cam").onclick = async () => { try { v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); v.style.objectFit = "cover"; $("tbar").classList.remove("on"); vh = []; await v.play(); loop(); } catch (e) { alert("Kamera blockiert. Bitte 'Video' nutzen."); } };
-  $("up").onchange = e => { const f = e.target.files[0]; if (!f) return; if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; } v.style.objectFit = "contain"; v.src = URL.createObjectURL(f); $("tbar").classList.add("on"); ltu = 0; vh = []; pkV = 0; v.play(); loop(); };
-  $("pb").onclick = () => { if (v.paused) v.play(); else { v.pause(); ltu = 0; } };
+  $("up").onchange = e => { const f = e.target.files[0]; if (!f) return; v.src = URL.createObjectURL(f); v.playbackRate = 0.5; $("tbar").classList.add("on"); log = []; pY = null; v.play(); loop(); };
+  $("pb").onclick = () => v.paused ? v.play() : v.pause();
 </script>
 </body>
 </html>

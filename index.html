@@ -4,221 +4,133 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>CheerCoach AI</title>
   <style>
-    :root { --bg: #0f172a; --panel: #1e293b; --accent: #38bdf8; --good: #22c55e; --bad: #ef4444; --text: #f8fafc; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-    header { background: var(--panel); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
-    h1 { font-size: 0.95rem; color: var(--accent); }
+    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    header { background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 0.95rem; color: #38bdf8; }
     .badge { font-size: 0.7rem; padding: 4px 8px; border-radius: 12px; background: #334155; font-weight: 700; }
-    .viewport { flex: 1; position: relative; background: #000; overflow: hidden; }
+    .vp { flex: 1; position: relative; background: #000; overflow: hidden; }
     video, canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
     canvas { pointer-events: none; }
-    .overlay-feedback {
-      position: absolute; bottom: 8px; left: 8px; right: 8px;
-      display: flex; flex-direction: column; gap: 5px; max-height: 38%; overflow-y: auto; pointer-events: none;
-    }
-    .card {
-      background: rgba(15, 23, 42, 0.9); padding: 8px 10px; border-radius: 8px; border-left: 4px solid var(--accent);
-    }
-    .card.good { border-left-color: var(--good); }
-    .card.bad { border-left-color: var(--bad); }
-    .card h3 { font-size: 0.82rem; margin-bottom: 2px; }
-    .card p { font-size: 0.75rem; color: #cbd5e1; }
-    .bottom-bar {
-      background: var(--panel); padding: 8px; display: grid;
-      grid-template-columns: 1fr 1fr 1fr; gap: 6px; border-top: 1px solid #334155;
-    }
-    select { grid-column: span 3; background: #334155; color: white; border: none; padding: 9px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; }
-    button, label.btn {
-      background: #334155; color: white; border: none; padding: 10px 4px; border-radius: 8px;
-      font-size: 0.78rem; font-weight: 700; text-align: center; cursor: pointer;
-    }
-    button.primary, label.btn.primary { background: var(--accent); color: #0f172a; }
+    .fb { position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; flex-direction: column; gap: 5px; max-height: 36%; overflow-y: auto; pointer-events: none; }
+    .card { background: rgba(15, 23, 42, 0.92); padding: 8px 10px; border-radius: 8px; border-left: 4px solid #38bdf8; }
+    .card.good { border-left-color: #22c55e; }
+    .card.bad { border-left-color: #ef4444; }
+    .card h3 { font-size: 0.85rem; margin-bottom: 2px; }
+    .card p { font-size: 0.78rem; color: #e2e8f0; }
+    .tbar { background: #0f172a; padding: 6px 12px; display: none; align-items: center; gap: 8px; border-top: 1px solid #334155; }
+    .tbar.on { display: flex; }
+    input[type="range"] { flex: 1; accent-color: #38bdf8; height: 24px; }
+    .spd { background: #334155; color: #38bdf8; border: 1px solid #38bdf8; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+    .bar { background: #1e293b; padding: 8px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    select { grid-column: span 3; background: #334155; color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: 600; }
+    button, label { background: #334155; color: #fff; border: none; padding: 10px 4px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; text-align: center; }
+    .pri { background: #38bdf8; color: #0f172a; }
     input[type="file"] { display: none; }
   </style>
 </head>
 <body>
-
-<header>
-  <h1>🎀 CheerCoach AI</h1>
-  <span id="aiStatus" class="badge">⏳ Lade KI...</span>
-</header>
-
-<div class="viewport">
-  <video id="video" playsinline webkit-playsinline muted loop></video>
-  <canvas id="canvas"></canvas>
-  <div class="overlay-feedback" id="feedbackContainer">
-    <div class="card">
-      <h3>Bereit für die Halle</h3>
-      <p>Stunt wählen & Kamera starten oder Video aus deiner Mediathek laden.</p>
-    </div>
-  </div>
+<header><h1>🎀 CheerCoach AI</h1><span id="st" class="badge">⏳ Lade KI...</span></header>
+<div class="vp">
+  <video id="v" playsinline webkit-playsinline muted loop></video>
+  <canvas id="cv"></canvas>
+  <div class="fb" id="fb"><div class="card"><h3>Bereit für die Halle</h3><p>Stunt wählen & Video laden oder Live-Kamera starten.</p></div></div>
 </div>
-
-<div class="bottom-bar">
-  <select id="stuntMode">
-    <option value="two_leg">Two-Leg (Prep / Extension)</option>
-    <option value="one_leg">One-Leg (Liberty / Stretch)</option>
-    <option value="partner">Partner Stunt (Toss / Cupie)</option>
-    <option value="basket">Basket / Jump</option>
+<div class="tbar" id="tbar"><input type="range" id="scr" min="0" max="100" step="0.01" value="0" /><button class="spd" id="spd">1.0x</button></div>
+<div class="bar">
+  <select id="md">
+    <option value="2">Two-Leg (Prep / Extension)</option>
+    <option value="1">One-Leg (Liberty / Stretch)</option>
+    <option value="p">Partner Stunt (Toss / Cupie)</option>
+    <option value="b">Basket / Jump</option>
   </select>
-  <button id="camBtn" class="primary">📷 Kamera</button>
-  <label class="btn primary">📁 Video<input type="file" id="videoUpload" accept="video/*"></label>
-  <button id="pauseBtn">⏯️ Pause</button>
+  <button id="cam" class="pri">📷 Kamera</button>
+  <label class="pri">📁 Video<input type="file" id="up" accept="video/*"></label>
+  <button id="pb">⏯️ Pause</button>
 </div>
-
 <script type="module">
-  const aiStatus = document.getElementById("aiStatus");
-  const feedbackContainer = document.getElementById("feedbackContainer");
-
-  // Unveränderbare Base64-codierte URLs für iPhone Safari
+  const st = document.getElementById("st"), fb = document.getElementById("fb"), v = document.getElementById("v"), cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const md = document.getElementById("md"), tbar = document.getElementById("tbar"), scr = document.getElementById("scr"), spd = document.getElementById("spd");
   const cdn = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9AbWVkaWFwaXBlL3Rhc2tzLXZpc2lvbkAwLjEwLjE0");
-  const modelUrl = atob("aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL21lZGlhcGlwZS1tb2RlbHMvcG9zZV9sYW5kbWFya2VyL3Bvc2VfbGFuZG1hcmtlcl9saXRlL2Zsb2F0MTYvMS9wb3NlX2xhbmRtYXJrZXJfbGl0ZS50YXNr");
+  const mdl = atob("aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL21lZGlhcGlwZS1tb2RlbHMvcG9zZV9sYW5kbWFya2VyL3Bvc2VfbGFuZG1hcmtlcl9saXRlL2Zsb2F0MTYvMS9wb3NlX2xhbmRtYXJrZXJfbGl0ZS50YXNr");
+  let pl, DU, PL, lt = -1, ltu = 0, si = 0;
+  const spds = [1.0, 0.5, 0.25];
 
-  let poseLandmarker, DrawingUtils, PoseLandmarker;
-  let lastVideoTime = -1;
-
-  async function initAI() {
+  (async () => {
     try {
-      aiStatus.textContent = "⏳ Lade Engine...";
       const mp = await import(cdn + "/vision_bundle.mjs");
-      PoseLandmarker = mp.PoseLandmarker;
-      DrawingUtils = mp.DrawingUtils;
-      const FilesetResolver = mp.FilesetResolver;
+      PL = mp.PoseLandmarker; DU = mp.DrawingUtils;
+      const vs = await mp.FilesetResolver.forVisionTasks(cdn + "/wasm");
+      pl = await PL.createFromOptions(vs, { baseOptions: { modelAssetPath: mdl, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 5 });
+      st.textContent = "✅ KI Bereit"; st.style.background = "#166534";
+    } catch (e) { st.textContent = "❌ " + e.message; }
+  })();
 
-      aiStatus.textContent = "⏳ Lade Modell...";
-      const vision = await FilesetResolver.forVisionTasks(cdn + "/wasm");
-      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
-        runningMode: "VIDEO",
-        numPoses: 5,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5
-      });
-      aiStatus.textContent = "✅ KI Bereit";
-      aiStatus.style.background = "#166534";
-    } catch (e) {
-      aiStatus.textContent = "❌ " + (e.message || "Fehler");
-      console.error(e);
+  spd.onclick = () => { si = (si + 1) % 3; v.playbackRate = spds[si]; spd.textContent = spds[si].toFixed(2).replace(".00", ".0") + "x"; };
+  scr.oninput = () => { if (v.duration) { v.pause(); v.currentTime = (scr.value / 100) * v.duration; ltu = 0; } };
+  const ang = (a, b, c) => { let d = Math.abs((Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x)) * 180 / Math.PI); return Math.round(d > 180 ? 360 - d : d); };
+
+  function analyze(s) {
+    if (!s.length) return [{ t: "", h: "Suche Athleten...", p: "Ganze Stunt-Gruppe ins Bild nehmen." }];
+    const f = s[0], out = [], m = md.value;
+    const hp = Math.round((ang(f[11], f[23], f[25]) + ang(f[12], f[24], f[26])) / 2);
+    const lk = ang(f[23], f[25], f[27]), rk = ang(f[24], f[26], f[28]);
+    if (m === "2" || m === "p") {
+      out.push(hp < 165 ? { t: "bad", h: "⚠️ Flyer Hüfte (" + hp + "°)", p: "Becken vorschieben & Bauch anspannen!" } : { t: "good", h: "✅ Flyer Linie (" + hp + "°)", p: "Saubere Körperspannung." });
+      if (lk < 168 || rk < 168) out.push({ t: "bad", h: "⚠️ Flyer Knie", p: "Beide Knie komplett durchdrücken!" });
+    } else if (m === "1") {
+      const sk = Math.max(lk, rk);
+      out.push(sk < 170 ? { t: "bad", h: "⚠️ Standbein (" + sk + "°)", p: "Standbein komplett durchlocken!" } : { t: "good", h: "✅ Standbein (" + sk + "°)", p: "Stabil durchgestreckt." });
     }
-  }
-  initAI();
-
-  const video = document.getElementById("video");
-  const canvas = document.getElementById("canvas");
-  const ctx = canvas.getContext("2d");
-  const stuntMode = document.getElementById("stuntMode");
-  const camBtn = document.getElementById("camBtn");
-  const videoUpload = document.getElementById("videoUpload");
-  const pauseBtn = document.getElementById("pauseBtn");
-
-  function calculateAngle(a, b, c) {
-    const rad = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
-    let deg = Math.abs((rad * 180.0) / Math.PI);
-    return Math.round(deg > 180 ? 360 - deg : deg);
-  }
-
-  function analyzeStunt(poses) {
-    if (!poses || poses.length === 0) {
-      return [{ type: "neutral", title: "Suche Athleten...", text: "Ganze Stunt-Gruppe ins Bild nehmen." }];
-    }
-    const sorted = [...poses].sort((a, b) => ((a[23].y + a[24].y) / 2) - ((b[23].y + b[24].y) / 2));
-    const flyer = sorted[0];
-    const bases = sorted.slice(1);
-    const feedback = [];
-    const mode = stuntMode.value;
-
-    const hipAngle = Math.round((calculateAngle(flyer[11], flyer[23], flyer[25]) + calculateAngle(flyer[12], flyer[24], flyer[26])) / 2);
-    const lKnee = calculateAngle(flyer[23], flyer[25], flyer[27]);
-    const rKnee = calculateAngle(flyer[24], flyer[26], flyer[28]);
-
-    if (mode === "two_leg" || mode === "partner") {
-      if (hipAngle < 165) {
-        feedback.push({ type: "bad", title: `⚠️ Flyer Hüfte (${hipAngle}°)`, text: "Becken vorschieben & Bauch anspannen!" });
-      } else {
-        feedback.push({ type: "good", title: `✅ Flyer Linie (${hipAngle}°)`, text: "Saubere Körperspannung." });
-      }
-      if (lKnee < 168 || rKnee < 168) {
-        feedback.push({ type: "bad", title: "⚠️ Flyer Knie", text: "Beide Knie komplett durchdrücken!" });
-      }
-    }
-
-    if (mode === "one_leg") {
-      const standKnee = Math.max(lKnee, rKnee);
-      if (standKnee < 170) {
-        feedback.push({ type: "bad", title: `⚠️ Standbein (${standKnee}°)`, text: "Standbein komplett durchlocken!" });
-      } else {
-        feedback.push({ type: "good", title: `✅ Standbein (${standKnee}°)`, text: "Stabil durchgestreckt." });
-      }
-    }
-
-    bases.forEach((base, i) => {
-      const back = calculateAngle(base[11], base[23], base[25]);
-      if (back < 145) {
-        feedback.push({ type: "bad", title: `⚠️ Base ${i + 1} Rücken (${back}°)`, text: "Oberkörper aufrecht, aus den Beinen drücken!" });
-      }
+    s.slice(1).forEach((b, i) => {
+      const bk = ang(b[11], b[23], b[25]);
+      if (bk < 145) out.push({ t: "bad", h: "⚠️ Base " + (i + 1) + " Rücken (" + bk + "°)", p: "Oberkörper aufrecht, aus den Beinen drücken!" });
     });
-
-    return feedback.length ? feedback : [{ type: "good", title: "✅ Top Ausführung", text: "Alle Winkel im grünen Bereich." }];
+    return out.length ? out : [{ t: "good", h: "✅ Top Ausführung", p: "Alle Winkel im grünen Bereich." }];
   }
 
   function loop() {
-    if (video.videoWidth > 0 && poseLandmarker && video.currentTime !== lastVideoTime) {
-      lastVideoTime = video.currentTime;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const results = poseLandmarker.detectForVideo(video, performance.now());
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (results.landmarks && DrawingUtils) {
-        const drawingUtils = new DrawingUtils(ctx);
-        results.landmarks.forEach((lm) => {
-          drawingUtils.drawConnectors(lm, PoseLandmarker.POSE_CONNECTIONS, { color: "#38bdf8", lineWidth: 3 });
-          drawingUtils.drawLandmarks(lm, { color: "#ffffff", radius: 2 });
-        });
-        const fb = analyzeStunt(results.landmarks);
-        feedbackContainer.innerHTML = fb.map(item => `
-          <div class="card ${item.type}">
-            <h3>${item.title}</h3>
-            <p>${item.text}</p>
-          </div>
-        `).join("");
+    if (v.videoWidth > 0 && pl) {
+      if (!v.paused && v.duration && !v.srcObject) scr.value = (v.currentTime / v.duration) * 100;
+      if (v.currentTime !== lt) {
+        lt = v.currentTime; cv.width = v.videoWidth; cv.height = v.videoHeight;
+        const r = pl.detectForVideo(v, performance.now());
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        if (r.landmarks && DU) {
+          const du = new DU(ctx);
+          const s = [...r.landmarks].sort((a, b) => ((a[23].y + a[24].y) / 2) - ((b[23].y + b[24].y) / 2));
+          s.forEach((lm, idx) => {
+            du.drawConnectors(lm, PL.POSE_CONNECTIONS, { color: idx === 0 ? "#38bdf8" : "#f59e0b", lineWidth: 3 });
+            du.drawLandmarks(lm, { color: "#fff", radius: 2 });
+          });
+          const now = performance.now();
+          if (v.paused || now - ltu > 800) {
+            ltu = now; fb.innerHTML = "";
+            analyze(s).forEach(x => {
+              const d = document.createElement("div"); d.className = "card " + x.t;
+              d.innerHTML = "<h3>" + x.h + "</h3><p>" + x.p + "</p>"; fb.appendChild(d);
+            });
+          }
+        }
       }
     }
     requestAnimationFrame(loop);
   }
 
-  camBtn.addEventListener("click", async () => {
+  document.getElementById("cam").onclick = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-      video.srcObject = stream;
-      video.style.objectFit = "cover";
-      await video.play();
-      loop();
-    } catch (e) {
-      alert("Kamera konnte nicht gestartet werden. Bitte 'Video' nutzen.");
-    }
-  });
-
-  videoUpload.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
-    video.srcObject = null;
-    video.style.objectFit = "contain";
-    video.src = URL.createObjectURL(file);
-    video.play();
-    loop();
-  });
-
-  pauseBtn.addEventListener("click", () => {
-    if (video.paused) video.play();
-    else video.pause();
-  });
+      v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      v.style.objectFit = "cover"; tbar.classList.remove("on"); await v.play(); loop();
+    } catch (e) { alert("Kamera blockiert. Bitte 'Video' nutzen."); }
+  };
+  document.getElementById("up").onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+    v.style.objectFit = "contain"; v.src = URL.createObjectURL(f); tbar.classList.add("on"); ltu = 0; v.play(); loop();
+  };
+  document.getElementById("pb").onclick = () => { if (v.paused) v.play(); else { v.pause(); ltu = 0; } };
 </script>
 </body>
 </html>

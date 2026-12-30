@@ -4,7 +4,7 @@
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-   <title>CheerCoach V17 – Perspektive & Rotation (Full-Ups / Rewinds)</title>
+   <title>CheerCoach V18 – Biomechanische Ketten-Analyse</title>
    <style>
        :root {
            --bg-dark: #090d16;
@@ -65,12 +65,11 @@
        }
        .badge.ready { color: var(--ok-color); border-color: rgba(16, 185, 129, 0.4); }
        .badge.error { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
-
        .workspace {
            position: relative;
            width: 100%;
-           height: 45dvh;
-           min-height: 235px;
+           height: 44dvh;
+           min-height: 230px;
            display: flex;
            justify-content: center;
            align-items: center;
@@ -89,12 +88,11 @@
            max-height: 100%;
            object-fit: contain;
        }
-
        .scan-overlay {
            display: none;
            position: absolute;
            inset: 0;
-           background: rgba(9, 13, 22, 0.88);
+           background: rgba(9, 13, 22, 0.90);
            -webkit-backdrop-filter: blur(4px);
            backdrop-filter: blur(4px);
            flex-direction: column;
@@ -105,8 +103,8 @@
            text-align: center;
        }
        .progress-track {
-           width: 80%;
-           max-width: 300px;
+           width: 82%;
+           max-width: 320px;
            height: 10px;
            background: #1e293b;
            border-radius: 99px;
@@ -118,16 +116,13 @@
            width: 0%;
            height: 100%;
            background: linear-gradient(90deg, #38bdf8, #ec4899);
-           transition: width 0.1s linear;
+           transition: width 0.08s linear;
        }
-
        .controls-container {
            background: var(--panel-bg);
            padding: 10px 12px;
            border-bottom: 1px solid #1e293b;
        }
-
-       /* Perspektiv- & Element-Umschalter */
        .mode-bar {
            display: flex;
            gap: 6px;
@@ -143,7 +138,6 @@
            font-size: 0.76rem;
            font-weight: 600;
        }
-
        .timeline-wrapper {
            position: relative;
            display: flex;
@@ -158,9 +152,17 @@
            align-items: center;
            height: 30px;
        }
+       .active-window-bar {
+           position: absolute;
+           height: 6px;
+           background: rgba(56, 189, 248, 0.25);
+           border-radius: 3px;
+           pointer-events: none;
+           display: none;
+       }
        .loop-highlight {
            position: absolute;
-           height: 10px;
+           height: 12px;
            background: rgba(236, 72, 153, 0.45);
            border-left: 2px solid #ec4899;
            border-right: 2px solid #ec4899;
@@ -185,6 +187,7 @@
            border-radius: 3px;
        }
        .marker-dot.cause { background: #f59e0b; }
+       .marker-dot.good { background: #10b981; }
        input[type="range"] {
            width: 100%;
            accent-color: var(--accent);
@@ -199,7 +202,6 @@
            min-width: 68px;
            text-align: right;
        }
-
        .btn-group {
            display: flex;
            gap: 6px;
@@ -228,7 +230,6 @@
        button.active-loop { background: rgba(236, 72, 153, 0.25); border-color: var(--accent); color: #f472b6; font-weight: 700; }
        button.active-tool { background: var(--warn-color); color: #000; font-weight: bold; }
        input[type="file"] { display: none; }
-
        .findings-section {
            padding: 12px;
            flex: 1;
@@ -240,36 +241,38 @@
            display: flex;
            justify-content: space-between;
            align-items: center;
-           font-size: 0.78rem;
+           font-size: 0.76rem;
            color: var(--text-muted);
            font-weight: 700;
            letter-spacing: 0.3px;
        }
-       .chain-overview {
+       .keys-grid {
            display: grid;
-           grid-template-columns: repeat(3, 1fr);
-           gap: 6px;
+           grid-template-columns: repeat(5, 1fr);
+           gap: 4px;
            margin-bottom: 2px;
        }
-       .chain-pill {
+       .key-pill {
            background: var(--card-bg);
            border: 1px solid #1e293b;
            border-radius: 8px;
-           padding: 7px 6px;
+           padding: 6px 4px;
            text-align: center;
        }
-       .chain-pill-label {
-           font-size: 0.64rem;
+       .key-pill.ok { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+       .key-pill.warn { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08); }
+       .key-pill.bad { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
+       .key-pill-label {
+           font-size: 0.62rem;
            color: var(--text-muted);
            text-transform: uppercase;
-       }
-       .chain-pill-val {
-           font-size: 0.83rem;
            font-weight: 700;
-           margin-top: 2px;
-           font-variant-numeric: tabular-nums;
        }
-
+       .key-pill-status {
+           font-size: 0.78rem;
+           font-weight: 800;
+           margin-top: 2px;
+       }
        .finding-card {
            background: var(--card-bg);
            border: 1px solid #1e293b;
@@ -280,7 +283,7 @@
        }
        .finding-card:active { background: #1e293b; }
        .finding-card.cause-card { border-left-color: var(--warn-color); background: rgba(245, 158, 11, 0.06); }
-       .finding-card.good { border-left-color: var(--ok-color); }
+       .finding-card.good-card { border-left-color: var(--ok-color); background: rgba(16, 185, 129, 0.06); }
        .finding-top {
            display: flex;
            justify-content: space-between;
@@ -289,12 +292,12 @@
            gap: 6px;
        }
        .finding-title {
-           font-size: 0.85rem;
+           font-size: 0.84rem;
            font-weight: 700;
            color: #f8fafc;
        }
        .finding-time {
-           font-size: 0.74rem;
+           font-size: 0.72rem;
            font-weight: 700;
            background: rgba(236, 72, 153, 0.2);
            color: #f472b6;
@@ -302,6 +305,10 @@
            border-radius: 5px;
            font-variant-numeric: tabular-nums;
            white-space: nowrap;
+       }
+       .finding-time.good-time {
+           background: rgba(16, 185, 129, 0.2);
+           color: #34d399;
        }
        .finding-desc {
            font-size: 0.78rem;
@@ -318,23 +325,19 @@
 </head>
 <body>
    <header>
-       <h1>🎀 CheerCoach V17</h1>
+       <h1>🎀 CheerCoach V18</h1>
        <div class="badge" id="ai-status">⏳ Starte KI...</div>
    </header>
-
    <div class="workspace" id="workspace">
        <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
        <canvas id="output_canvas"></canvas>
-
        <div class="scan-overlay" id="scan-overlay">
-           <div style="font-weight:700; font-size:0.95rem;">⛓️ Analysiere Kette, Achse & Rotation...</div>
+           <div style="font-weight:700; font-size:0.95rem;">⛓️ Analysiere Biomechanik & Kette...</div>
            <div class="progress-track"><div class="progress-fill" id="scan-progress"></div></div>
-           <div style="font-size:0.78rem; color:#94a3b8;" id="scan-status-text">Messe Bewegungskurve (0%)</div>
+           <div style="font-size:0.78rem; color:#94a3b8;" id="scan-status-text">Initialisiere Scan (0%)</div>
        </div>
    </div>
-
    <div class="controls-container">
-       <!-- Perspektive & Stunt-Typ Auswahl -->
        <div class="mode-bar">
            <select id="sel-perspective" title="Kameraperspektive">
                <option value="auto">🎥 Perspektive: Auto</option>
@@ -343,28 +346,27 @@
                <option value="diag">🎥 Diagonal (45°)</option>
            </select>
            <select id="sel-element" title="Bewegungstyp">
-               <option value="auto">🤸 Typ: Auto-Erkennung</option>
-               <option value="linear">⬆️ Geradlinig (Prep/Ext/Toss)</option>
+               <option value="auto">🤸 Element: Auto-Erkennung</option>
+               <option value="linear">⬆️ Geradlinig (Toss / Ext / Lib)</option>
                <option value="twist">🌀 Rotation (Full-Up / 360)</option>
-               <option value="flip">🔄 Flip / Rewind / Inversion</option>
+               <option value="handstand">🤸‍♂️ Handstand-Inversion</option>
+               <option value="flip">🔄 Dynamischer Flip / Rewind</option>
            </select>
        </div>
-
        <div class="timeline-wrapper">
            <div class="slider-box">
+               <div class="active-window-bar" id="active-window-bar"></div>
                <div class="timeline-markers" id="timeline-markers"></div>
                <div class="loop-highlight" id="loop-highlight"></div>
                <input type="range" id="scrubber" value="0" min="0" max="100" step="0.01">
            </div>
            <div class="time-display" id="time-display">00:00.0</div>
        </div>
-
        <div class="btn-group" style="margin-bottom: 8px;">
            <label class="file-label" for="video-upload">📁 Video</label>
            <input type="file" id="video-upload" accept="video/*">
-           <button class="scan-btn" id="btn-scan">⛓️ Kette & Rotation analysieren</button>
+           <button class="scan-btn" id="btn-scan">⛓️ Stunt-Kette analysieren</button>
        </div>
-
        <div class="btn-group">
            <button id="btn-prev" title="1 Frame zurück">◀</button>
            <button class="primary" id="btn-play">⏯ Play</button>
@@ -376,29 +378,28 @@
            <button id="btn-clear">🗑️</button>
        </div>
    </div>
-
    <div class="findings-section" id="findings-list">
        <div class="section-header">
-           <span>⛓️ BIOMECHANISCHE KETTEN- & ROTATIONS-ANALYSE</span>
+           <span>⛓️ BIOMECHANISCHE KETTEN-ANALYSE (LEVEL 3–6)</span>
            <span id="scan-meta">Bereit</span>
        </div>
-       <div class="finding-card good">
+       <div class="finding-card good-card">
            <div class="finding-top">
-               <span class="finding-title">Neu in V17: Perspektiv-Kalibrierung & Rotation (Full-Ups / Rewinds)</span>
+               <span class="finding-title">V18: Partner- & Groupstunt-Engine</span>
            </div>
            <div class="finding-desc">
-               • <strong>Perspektive:</strong> Du kannst die Kameraposition oben fest einstellen, falls Auto danebenliegt.<br>
-               • <strong>Full-Ups & Rewinds:</strong> Bei Drehungen und Flips verliert jedes 2D-Skelett kurz einzelne Gelenke (Überdeckung). V17 nutzt deshalb die <strong>Schwerpunkt-Hüllkurve (COM-Zylinder)</strong> und prüft, ob die Drehachse beim Twist/Flip im Lot bleibt und wann der Drehimpuls einsetzt.
+               • <strong>5 Schlüssel:</strong> Bewertet <em>Timing, Tempo, Hub, Körperspannung & Achsen</em> objektiv aus der kinematischen Kette (Lob & Korrektur).<br>
+               • <strong>Handstand-Inversions & Full-Ups:</strong> Erkennt kontrollierte Handstand-Übergänge, Twists und Rewinds automatisch und normiert alle Messwerte auf die Körpergröße des Flyers.
            </div>
        </div>
    </div>
-
    <script type="module">
        const aiStatus = document.getElementById('ai-status');
        const video = document.getElementById('video');
        const canvas = document.getElementById('output_canvas');
        const ctx = canvas.getContext('2d');
        const scrubber = document.getElementById('scrubber');
+       const activeWindowBar = document.getElementById('active-window-bar');
        const loopHighlight = document.getElementById('loop-highlight');
        const timelineMarkers = document.getElementById('timeline-markers');
        const timeDisplay = document.getElementById('time-display');
@@ -407,7 +408,6 @@
        const scanStatusText = document.getElementById('scan-status-text');
        const findingsList = document.getElementById('findings-list');
        const scanMeta = document.getElementById('scan-meta');
-
        const selPerspective = document.getElementById('sel-perspective');
        const selElement = document.getElementById('sel-element');
 
@@ -417,7 +417,6 @@
        let poseLandmarker = null;
        const speeds = [0.25, 0.5, 0.75, 1.0];
        let speedIndex = 1;
-
        let showMotionTrail = true;
        let isDrawingMode = false;
        let isDrawing = false;
@@ -428,9 +427,10 @@
        let isProcessingAI = false;
        let pendingSeekAnalyze = false;
        let desiredSeekTime = null;
+
        let poseCache = new Map();
        let chainData = [];
-
+       let activeRange = { start: 0, end: 0 };
        let loopStart = null;
        let loopEnd = null;
        let isLoopActive = false;
@@ -443,23 +443,20 @@
                aiStatus.textContent = "⏳ Lade KI...";
                const visionModule = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
                const { PoseLandmarker, FilesetResolver } = visionModule;
-
                const vision = await FilesetResolver.forVisionTasks(
                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
                );
-
                poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
                    baseOptions: {
                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
                        delegate: isIOS ? "CPU" : "GPU"
                    },
                    runningMode: "IMAGE",
-                   numPoses: 5,
-                   minPoseDetectionConfidence: 0.35,
-                   minPosePresenceConfidence: 0.35,
-                   minTrackingConfidence: 0.35
+                   numPoses: 4,
+                   minPoseDetectionConfidence: 0.40,
+                   minPosePresenceConfidence: 0.40,
+                   minTrackingConfidence: 0.40
                });
-
                aiStatus.textContent = "✅ KI Bereit";
                aiStatus.classList.add('ready');
                if (video.src && video.readyState >= 2) renderCurrentFrame();
@@ -474,10 +471,8 @@
        document.getElementById('video-upload').addEventListener('change', (e) => {
            const file = e.target.files[0];
            if (!file) return;
-
            video.src = URL.createObjectURL(file);
            video.load();
-
            poseCache.clear();
            chainData = [];
            customLines = [];
@@ -485,13 +480,14 @@
            loopEnd = null;
            isLoopActive = false;
            timelineMarkers.innerHTML = "";
+           activeWindowBar.style.display = "none";
            scanMeta.textContent = "Bereit";
            updateLoopUI();
 
            video.onloadedmetadata = async () => {
                canvas.width = video.videoWidth || 720;
                canvas.height = video.videoHeight || 1280;
-               const scale = Math.min(1, 320 / canvas.width);
+               const scale = Math.min(1, 480 / canvas.width);
                aiCanvas.width = Math.round(canvas.width * scale);
                aiCanvas.height = Math.round(canvas.height * scale);
 
@@ -511,7 +507,7 @@
            };
        });
 
-       // 3. Ketten- & Rotations-Scan
+       // 3. Stunt-Scan
        document.getElementById('btn-scan').addEventListener('click', async () => {
            if (!video.src) {
                alert("Bitte lade zuerst ein Video hoch.");
@@ -532,14 +528,14 @@
            timelineMarkers.innerHTML = "";
 
            const duration = video.duration;
-           const step = Math.max(0.05, duration / 115);
-           let currentT = 0.05;
+           const step = Math.max(0.04, duration / 130);
+           let currentT = 0.04;
 
-           while (currentT < duration - 0.04) {
+           while (currentT < duration - 0.03) {
                await seekPromise(currentT);
                const pct = Math.min(100, Math.round((currentT / duration) * 100));
                scanProgress.style.width = `${pct}%`;
-               scanStatusText.textContent = `Analysiere Kette & Rotation: ${currentT.toFixed(2)}s (${pct}%)`;
+               scanStatusText.textContent = `Scanne Bewegungsablauf: ${currentT.toFixed(2)}s (${pct}%)`;
 
                aiCtx.drawImage(video, 0, 0, aiCanvas.width, aiCanvas.height);
                const result = poseLandmarker.detect(aiCanvas);
@@ -548,7 +544,8 @@
                poseCache.set(cacheKey, poses);
 
                if (poses.length > 0) {
-                   chainData.push(extractRobustFrame(currentT, poses));
+                   const frameData = extractNormalizedFrame(currentT, poses);
+                   if (frameData) chainData.push(frameData);
                }
                currentT += step;
            }
@@ -569,68 +566,75 @@
                };
                video.addEventListener('seeked', finish);
                video.currentTime = t;
-               setTimeout(finish, 180);
+               setTimeout(finish, 160);
            });
        }
 
-       // Robuste Merkmals-Extraktion für Full-Ups (360° Twist) & Rewinds (Inversion)
-       function extractRobustFrame(t, poses) {
-           const persons = poses.map((lm) => {
+       // Körper-normierte Merkmals-Extraktion (inkl. Handstand-Inversion & Full-Up-Geometrie)
+       function extractNormalizedFrame(t, poses) {
+           const rawPersons = poses.map((lm) => {
+               const wrist = midpoint(lm[15], lm[16]);
                const shoulder = midpoint(lm[11], lm[12]);
                const hip = midpoint(lm[23], lm[24]);
+               const knee = midpoint(lm[25], lm[26]);
                const ankle = midpoint(lm[27], lm[28]);
 
-               // Schulter- und Hüftbreite im 2D-Bild: Wenn der Flyer sich um die Längsachse dreht (Full-Up),
-               // schrumpft die sichtbare Schulterbreite auf nahezu 0 und wächst wieder an!
                const shoulderSpan = Math.abs(lm[11].x - lm[12].x);
-               const hipSpan = Math.abs(lm[23].x - lm[24].x);
-               const torsoLen = Math.max(0.02, Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y));
+               const torsoLen = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
+               const legLen = Math.hypot(hip.x - ankle.x, hip.y - ankle.y);
 
-               // Inversion erkennen (Rewind / Flip): Hüfte liegt höher im Bild als Schulter (kleineres Y)
-               const isInverted = hip.y < shoulder.y - 0.02;
-
-               // Rumpf-Neigungswinkel (unabhängig davon, ob Kopf oben oder unten ist)
+               const isInverted = hip.y < shoulder.y - 0.015;
                const dx = Math.abs(shoulder.x - hip.x);
                const dy = Math.abs(shoulder.y - hip.y);
                const axisTiltDeg = dy === 0 ? 90 : Math.atan(dx / dy) * (180 / Math.PI);
 
-               // Schwerpunkt des Rumpfes (robust gegen verdrehte Arme/Beine bei Full-Ups & Rewinds)
+               const bodyLineAngle = calcAngleDeg(shoulder, hip, ankle);
+               const bodyBendDeg = Math.abs(180 - bodyLineAngle);
+
                const comX = (shoulder.x + hip.x) / 2;
                const comY = (shoulder.y + hip.y) / 2;
+               const highestY = Math.min(shoulder.y, hip.y, ankle.y);
 
                return {
-                   shoulder, hip, ankle, comX, comY,
-                   shoulderSpan, hipSpan, torsoLen,
-                   aspect: shoulderSpan / torsoLen,
-                   isInverted, axisTiltDeg
+                   wrist, shoulder, hip, knee, ankle,
+                   comX, comY, highestY,
+                   shoulderSpan, torsoLen, legLen,
+                   aspect: torsoLen > 0.01 ? shoulderSpan / torsoLen : 0,
+                   isInverted, axisTiltDeg, bodyBendDeg
                };
-           }).sort((a, b) => a.comY - b.comY);
+           }).filter(p => p.torsoLen > 0.04 && p.torsoLen < 0.55);
 
-           const topUnit = persons[0];
-           const lowerUnits = persons.slice(1).sort((a, b) => a.hip.x - b.hip.x);
+           if (rawPersons.length === 0) return null;
 
-           let baseMeanHipY = topUnit.hip.y;
+           rawPersons.sort((a, b) => (a.comY + a.highestY) - (b.comY + b.highestY));
+           const flyer = rawPersons[0];
+           const bases = rawPersons.slice(1).sort((a, b) => a.hip.x - b.hip.x);
+
+           let baseMeanHipY = flyer.hip.y;
            let baseLeftHipY = null;
            let baseRightHipY = null;
-           let baseAnchorX = topUnit.ankle.x;
+           let baseAnchorX = flyer.isInverted ? flyer.wrist.x : flyer.ankle.x;
 
-           if (lowerUnits.length >= 1) {
-               baseMeanHipY = lowerUnits.reduce((s, p) => s + p.hip.y, 0) / lowerUnits.length;
-               baseAnchorX = lowerUnits.reduce((s, p) => s + p.hip.x, 0) / lowerUnits.length;
-               if (lowerUnits.length >= 2) {
-                   baseLeftHipY = lowerUnits[0].hip.y;
-                   baseRightHipY = lowerUnits[lowerUnits.length - 1].hip.y;
+           if (bases.length >= 1) {
+               baseMeanHipY = bases.reduce((s, p) => s + p.hip.y, 0) / bases.length;
+               baseAnchorX = bases.reduce((s, p) => s + p.hip.x, 0) / bases.length;
+               if (bases.length >= 2) {
+                   baseLeftHipY = bases[0].hip.y;
+                   baseRightHipY = bases[bases.length - 1].hip.y;
                }
            }
 
            return {
                t,
-               count: persons.length,
-               topX: topUnit.comX,
-               topY: topUnit.comY,
-               topAspect: topUnit.aspect,
-               topInverted: topUnit.isInverted,
-               topTilt: topUnit.axisTiltDeg,
+               count: rawPersons.length,
+               flyerX: flyer.comX,
+               flyerY: flyer.comY,
+               flyerHighestY: flyer.highestY,
+               flyerTorsoLen: flyer.torsoLen,
+               flyerAspect: flyer.aspect,
+               flyerInverted: flyer.isInverted,
+               flyerTilt: flyer.axisTiltDeg,
+               flyerBendDeg: flyer.bodyBendDeg,
                baseMeanHipY,
                baseLeftHipY,
                baseRightHipY,
@@ -639,298 +643,333 @@
        }
 
        function evaluateKinematicChain() {
-           if (chainData.length < 8) {
+           if (chainData.length < 10) {
                findingsList.innerHTML = `
                    <div class="section-header"><span>⛓️ KETTEN-ANALYSE</span></div>
                    <div class="finding-card">
-                       <div class="finding-title">Zu wenig Datenpunkte</div>
-                       <div class="finding-desc">Bitte wähle einen Clip, in dem das Stunt-Team komplett im Bild ist.</div>
+                       <div class="finding-title">Zu wenig verwertbare Frames</div>
+                       <div class="finding-desc">Stelle sicher, dass die Stuntgruppe komplett im Bild ist und nicht durch Gegenlicht verdeckt wird.</div>
                    </div>`;
                return;
            }
 
-           // 1. Perspektive bestimmen (Manuell oder automatisch aus den ruhigen Phasen vor/nach dem Stunt)
-           let perspective = selPerspective.value;
-           if (perspective === "auto") {
-               const sortedAspects = [...chainData].map(d => d.topAspect).sort((a, b) => a - b);
-               const medianAspect = sortedAspects[Math.floor(sortedAspects.length * 0.65)];
-               if (medianAspect > 0.52) perspective = "front";
-               else if (medianAspect < 0.30) perspective = "side";
-               else perspective = "diag";
-           }
+           const sortedTorsos = [...chainData].map(d => d.flyerTorsoLen).sort((a, b) => a - b);
+           const normTorso = Math.max(0.05, sortedTorsos[Math.floor(sortedTorsos.length / 2)]);
 
-           // Toleranzen abhängig von der Perspektive kalibrieren!
-           // In der Seitenansicht ist eine natürliche Vor-/Rücklage beim Rewind normal; frontal ist Seitwärts-Drift kritisch.
-           const latDriftThreshold = perspective === "front" ? 4.2 : (perspective === "diag" ? 5.5 : 7.0);
-           const perspectiveLabel = perspective === "front" ? "Frontal/Rücken" : (perspective === "side" ? "Seitenansicht" : "Diagonal");
-
-           // 2. Element-Typ erkennen (Geradlinig vs. Full-Up/Twist vs. Rewind/Flip)
-           let elementType = selElement.value;
-           const inversionFrames = chainData.filter(d => d.topInverted).length;
-           const aspectRange = Math.max(...chainData.map(d => d.topAspect)) - Math.min(...chainData.map(d => d.topAspect));
-
-           if (elementType === "auto") {
-               if (inversionFrames >= 2) elementType = "flip";
-               else if (aspectRange > 0.38) elementType = "twist";
-               else elementType = "linear";
-           }
-           const elementLabel = elementType === "flip" ? "Flip / Rewind" : (elementType === "twist" ? "Rotation / Full-Up" : "Geradlinig");
-
-           // 3. Median-Bodenlot des Stunts berechnen (verhindert Sprünge, wenn der Flyer sich in der Luft dreht)
-           const sortedAnchors = [...chainData].map(d => d.baseAnchorX).sort((a, b) => a - b);
-           const stableLotX = sortedAnchors[Math.floor(sortedAnchors.length / 2)];
-
-           // 4. Zeitreihen-Analyse (Kinematische Kette)
-           const series = [];
+           const rawSeries = [];
            for (let i = 1; i < chainData.length - 1; i++) {
                const p0 = chainData[i - 1];
                const p1 = chainData[i];
                const p2 = chainData[i + 1];
-               const dt = Math.max(0.04, p2.t - p0.t);
+               const dt = Math.max(0.03, p2.t - p0.t);
 
-               const velTop = ((p0.topY - p2.topY) * 100) / dt; // Steiggeschwindigkeit COM (%/s)
-               const velBase = ((p0.baseMeanHipY - p2.baseMeanHipY) * 100) / dt;
-               const latVelTop = ((p2.topX - p0.topX) * 100) / dt;
-               const lotShiftPct = (p1.topX - stableLotX) * 100;
+               const velFlyer = ((p0.flyerY - p2.flyerY) / normTorso) / dt;
+               const velBase = ((p0.baseMeanHipY - p2.baseMeanHipY) / normTorso) / dt;
+               const latVelFlyer = ((p2.flyerX - p0.flyerX) / normTorso) / dt;
+               const twistRate = Math.abs(p2.flyerAspect - p0.flyerAspect) / dt;
 
-               // Drehgeschwindigkeit (Änderung der sichtbaren Körperbreite -> zeigt, wann der Twist einsetzt!)
-               const twistRate = Math.abs(p2.topAspect - p0.topAspect) / dt;
-
-               let baseAsymHeight = 0;
+               let baseAsymNorm = 0;
                let baseAsymVel = 0;
                if (p0.baseLeftHipY !== null && p0.baseRightHipY !== null && p2.baseLeftHipY !== null && p2.baseRightHipY !== null) {
-                   baseAsymHeight = Math.abs(p1.baseLeftHipY - p1.baseRightHipY) * 100;
-                   const velL = ((p0.baseLeftHipY - p2.baseLeftHipY) * 100) / dt;
-                   const velR = ((p0.baseRightHipY - p2.baseRightHipY) * 100) / dt;
+                   baseAsymNorm = Math.abs(p1.baseLeftHipY - p1.baseRightHipY) / normTorso;
+                   const velL = ((p0.baseLeftHipY - p2.baseLeftHipY) / normTorso) / dt;
+                   const velR = ((p0.baseRightHipY - p2.baseRightHipY) / normTorso) / dt;
                    baseAsymVel = Math.abs(velL - velR);
                }
 
-               series.push({
-                   t: p1.t,
-                   topX: p1.topX,
-                   topY: p1.topY,
-                   topInverted: p1.topInverted,
-                   topTilt: p1.topTilt,
-                   velTop,
+               const activity = Math.abs(velFlyer) + Math.abs(velBase) * 0.8 + Math.abs(latVelFlyer) * 0.5 + (p1.flyerInverted ? 1.5 : 0);
+
+               rawSeries.push({
+                   ...p1,
+                   velFlyer,
                    velBase,
-                   latVelTop,
-                   lotShiftPct,
+                   latVelFlyer,
                    twistRate,
-                   baseAsymHeight,
-                   baseAsymVel
+                   baseAsymNorm,
+                   baseAsymVel,
+                   activity
                });
            }
 
-           // 5. Spezifische Ketten- & Rotationsfehler aufspüren
-           let minDipTopY = -1;
-           let dipTurnTime = null;
-           let peakVelTop = 0;
-           let peakVelTime = null;
-           let maxBaseAsym = { time: null, score: 0, heightDiff: 0, velDiff: 0 };
-           let maxTimingLag = { time: null, score: 0, velBase: 0, velTop: 0 };
+           let firstActiveIdx = 0;
+           let lastActiveIdx = rawSeries.length - 1;
+           for (let i = 0; i < rawSeries.length; i++) {
+               if (rawSeries[i].activity > 0.65) {
+                   firstActiveIdx = Math.max(0, i - 3);
+                   break;
+               }
+           }
+           for (let i = rawSeries.length - 1; i >= 0; i--) {
+               if (rawSeries[i].activity > 0.65) {
+                   lastActiveIdx = Math.min(rawSeries.length - 1, i + 3);
+                   break;
+               }
+           }
+           if (lastActiveIdx - firstActiveIdx < 6) {
+               firstActiveIdx = 0;
+               lastActiveIdx = rawSeries.length - 1;
+           }
+
+           const series = rawSeries.slice(firstActiveIdx, lastActiveIdx + 1);
+           activeRange = { start: series[0].t, end: series[series.length - 1].t };
+
+           if (video.duration > 0) {
+               activeWindowBar.style.left = `${(activeRange.start / video.duration) * 100}%`;
+               activeWindowBar.style.width = `${((activeRange.end - activeRange.start) / video.duration) * 100}%`;
+               activeWindowBar.style.display = "block";
+           }
+
+           let perspective = selPerspective.value;
+           if (perspective === "auto") {
+               const sortedAspects = [...series].map(d => d.flyerAspect).sort((a, b) => a - b);
+               const medAspect = sortedAspects[Math.floor(sortedAspects.length * 0.65)];
+               if (medAspect > 0.50) perspective = "front";
+               else if (medAspect < 0.30) perspective = "side";
+               else perspective = "diag";
+           }
+           const perspectiveLabel = perspective === "front" ? "Frontal" : (perspective === "side" ? "Seite" : "Diagonal");
+
+           let elementType = selElement.value;
+           const invFrames = series.filter(d => d.flyerInverted);
+           const aspectRange = Math.max(...series.map(d => d.flyerAspect)) - Math.min(...series.map(d => d.flyerAspect));
+
+           if (elementType === "auto") {
+               if (invFrames.length >= 2) {
+                   const invDuration = invFrames[invFrames.length - 1].t - invFrames[0].t;
+                   const maxInvVel = Math.max(...invFrames.map(d => Math.abs(d.velFlyer)));
+                   if (invDuration >= 0.35 || maxInvVel < 3.2) {
+                       elementType = "handstand";
+                   } else {
+                       elementType = "flip";
+                   }
+               } else if (aspectRange > 0.36) {
+                   elementType = "twist";
+               } else {
+                   elementType = "linear";
+               }
+           }
+
+           const elementLabels = {
+               linear: "Geradlinig",
+               twist: "Rotation / Full-Up",
+               handstand: "Handstand-Inversion",
+               flip: "Flip / Rewind"
+           };
+           const elementLabel = elementLabels[elementType] || "Stunt";
+
+           const sortedAnchors = [...series].map(d => d.baseAnchorX).sort((a, b) => a - b);
+           const stableLotX = sortedAnchors[Math.floor(sortedAnchors.length / 2)];
+           series.forEach(s => {
+               s.lotShiftNorm = (s.flyerX - stableLotX) / normTorso;
+           });
+
+           const driftLimit = perspective === "front" ? 0.24 : (perspective === "diag" ? 0.32 : 0.42);
+
+           let maxBaseAsym = { time: null, score: 0, val: 0 };
+           let maxTimingLag = { time: null, score: 0, velBase: 0, velFlyer: 0 };
+           let peakLiftVel = { time: null, val: 0 };
+           let minFlyerY = Math.min(...series.map(s => s.flyerY));
+           let maxFlyerY = Math.max(...series.map(s => s.flyerY));
+           let totalLiftNorm = (maxFlyerY - minFlyerY) / normTorso;
+
+           let maxBendError = { time: null, deg: 0, inverted: false };
+           let maxAxisDrift = { time: null, shift: 0, dir: "" };
            let earlyTwistError = null;
-           let offAxisRotationError = null;
-           let apexTimingError = null;
+           let lateFlipError = null;
 
-           for (let i = 1; i < series.length - 1; i++) {
-               const prev = series[i - 1];
+           for (let i = 0; i < series.length; i++) {
                const curr = series[i];
-               const next = series[i + 1];
 
-               if (curr.topY > minDipTopY && next.velTop > 10) {
-                   minDipTopY = curr.topY;
-                   dipTurnTime = curr.t;
-               }
-               if (curr.velTop > peakVelTop) {
-                   peakVelTop = curr.velTop;
-                   peakVelTime = curr.t;
+               if (curr.velFlyer > peakLiftVel.val) {
+                   peakLiftVel = { time: curr.t, val: curr.velFlyer };
                }
 
-               // A) Base-Asymmetrie im Ansatz (besonders bei Full-Ups & Rewinds tödlich, weil ein ungleicher Push die Drehachse schief stellt!)
-               if (perspective !== "side") {
-                   const asymScore = curr.baseAsymHeight * 1.8 + curr.baseAsymVel * 0.6;
-                   if (asymScore > maxBaseAsym.score && (curr.baseAsymHeight > 3.2 || curr.baseAsymVel > 13)) {
-                       maxBaseAsym = {
-                           time: curr.t,
-                           score: asymScore,
-                           heightDiff: curr.baseAsymHeight,
-                           velDiff: curr.baseAsymVel
-                       };
+               if (perspective !== "side" && curr.baseAsymNorm > 0.16) {
+                   const score = curr.baseAsymNorm * 2 + curr.baseAsymVel * 0.4;
+                   if (score > maxBaseAsym.score) {
+                       maxBaseAsym = { time: curr.t, score, val: curr.baseAsymNorm };
                    }
                }
 
-               // B) Ketten-Timing zwischen Bases und Flyer (Push-Übergabe)
-               const velGap = Math.abs(curr.velBase - curr.velTop);
-               if (velGap > 15 && (curr.velBase > 10 || curr.velTop > 10) && velGap > maxTimingLag.score) {
-                   maxTimingLag = {
+               const velGap = Math.abs(curr.velBase - curr.velFlyer);
+               if (velGap > 1.1 && (curr.velBase > 0.7 || curr.velFlyer > 0.7) && velGap > maxTimingLag.score) {
+                   maxTimingLag = { time: curr.t, score: velGap, velBase: curr.velBase, velFlyer: curr.velFlyer };
+               }
+
+               const bendLimit = (elementType === "handstand" || curr.flyerInverted) ? 24 : 30;
+               if (curr.flyerBendDeg > bendLimit && curr.flyerBendDeg > maxBendError.deg) {
+                   maxBendError = { time: curr.t, deg: curr.flyerBendDeg, inverted: curr.flyerInverted };
+               }
+
+               if (Math.abs(curr.lotShiftNorm) > driftLimit && Math.abs(curr.lotShiftNorm) > maxAxisDrift.shift) {
+                   maxAxisDrift = {
                        time: curr.t,
-                       score: velGap,
-                       velBase: curr.velBase,
-                       velTop: curr.velTop
+                       shift: Math.abs(curr.lotShiftNorm),
+                       dir: curr.lotShiftNorm > 0 ? "rechts" : "links"
                    };
                }
 
-               // C) FULL-UP SPEZIFISCH: Zu früher Twist (Drehung startet schon, während der Flyer noch tief in der Beschleunigung ist, statt erst nach dem vertikalen Push)
                if (elementType === "twist" && !earlyTwistError) {
-                   if (curr.twistRate > 1.35 && curr.velTop > 18 && curr.topY > 0.45) {
-                       earlyTwistError = {
-                           time: curr.t,
-                           velTop: curr.velTop
-                       };
+                   if (curr.twistRate > 1.3 && curr.velFlyer > 1.3 && curr.flyerY > (minFlyerY + maxFlyerY) / 2) {
+                       earlyTwistError = { time: curr.t };
                    }
                }
 
-               // D) FULL-UP & REWIND: Drehachse wandert während Twist/Flip aus dem Boden-Lot (Schwerpunkt-Zylinder verlassen!)
-               if ((elementType === "twist" || elementType === "flip") && !offAxisRotationError) {
-                   if (Math.abs(curr.lotShiftPct) > latDriftThreshold && (curr.twistRate > 0.9 || curr.topInverted || Math.abs(curr.latVelTop) > 12)) {
-                       const dir = curr.lotShiftPct > 0 ? "rechts" : "links";
-                       offAxisRotationError = {
-                           time: curr.t,
-                           dir,
-                           shift: Math.abs(curr.lotShiftPct)
-                       };
-                   }
-               }
-
-               // E) REWIND / FLIP SPEZIFISCH: Inversion/Flip erst auf dem Weg nach unten (zu spät eingeleitet / zu wenig Höhe vor dem Flip)
-               if (elementType === "flip" && !apexTimingError) {
-                   if (curr.topInverted && curr.velTop < -8) {
-                       apexTimingError = {
-                           time: curr.t,
-                           fallVel: Math.abs(curr.velTop)
-                       };
+               if (elementType === "flip" && !lateFlipError) {
+                   if (curr.flyerInverted && curr.velFlyer < -0.6) {
+                       lateFlipError = { time: curr.t };
                    }
                }
            }
 
-           // 6. Diagnosen chronologisch aufbauen
-           const diagnoses = [];
+           const keys = {
+               timing: { label: "Timing", state: "ok", text: "Synchron" },
+               tempo: { label: "Tempo", state: "ok", text: "Dynamisch" },
+               hub: { label: "Hub", state: "ok", text: `${totalLiftNorm.toFixed(1)}x Rumpf` },
+               tension: { label: "Spannung", state: "ok", text: "Stabil" },
+               axis: { label: "Achse", state: "ok", text: "Im Lot" }
+           };
+
+           const events = [];
 
            if (maxBaseAsym.time !== null) {
-               diagnoses.push({
-                   role: "cause",
+               keys.timing = { label: "Timing", state: "bad", text: "Asynchron" };
+               events.push({
+                   type: "cause",
                    time: maxBaseAsym.time,
-                   title: "Ungleicher Base-Impuls (Links/Rechts)",
-                   desc: `Bei ${maxBaseAsym.time.toFixed(2)}s arbeiten linke und rechte Base asynchron (Versatz ${maxBaseAsym.heightDiff.toFixed(1)}%). Bei ${elementLabel} stellt das die Drehachse schon beim Absprung schief.`
+                   title: "Timing: Ungleicher Base-Impuls (L/R)",
+                   desc: `Bei ${maxBaseAsym.time.toFixed(2)}s drücken linke und rechte Base unterschiedlich hoch/schnell ab (${(maxBaseAsym.val * 100).toFixed(0)}% Rumpflänge Versatz). Das kippt die Kraftachse direkt am Start.`
+               });
+           } else if (maxTimingLag.time !== null) {
+               keys.timing = { label: "Timing", state: "warn", text: "Versatz" };
+               const reason = maxTimingLag.velBase > maxTimingLag.velFlyer
+                   ? "Bases pushen, bevor der Flyer Körperspannung aufgebaut hat"
+                   : "Flyer zieht zu früh weg, bevor der Base-Push voll durchdrückt";
+               events.push({
+                   type: "cause",
+                   time: maxTimingLag.time,
+                   title: "Timing: Bruch in der Kraftübertragung",
+                   desc: `Bei ${maxTimingLag.time.toFixed(2)}s laufen Base- und Flyer-Tempo auseinander (${reason}).`
                });
            }
 
-           if (maxTimingLag.time !== null) {
-               const detail = maxTimingLag.velBase > maxTimingLag.velTop
-                   ? "Bases pushen, bevor der Flyer Körperspannung / Mitnahme aufbaut"
-                   : "Flyer zieht/dreht zu früh weg, bevor der Base-Push voll durchdrückt";
-               diagnoses.push({
-                   role: "cause",
-                   time: maxTimingLag.time,
-                   title: "Ketten-Timing-Versatz (Push-Übergabe)",
-                   desc: `Bei ${maxTimingLag.time.toFixed(2)}s trennen sich Base- und Flyer-Tempo (${detail}).`
+           if (elementType !== "handstand" && totalLiftNorm < 0.75) {
+               keys.hub = { label: "Hub", state: "warn", text: "Flach" };
+               events.push({
+                   type: "cause",
+                   time: peakLiftVel.time || series[Math.floor(series.length / 2)].t,
+                   title: "Hub: Zu geringer vertikaler Weg",
+                   desc: `Der Flyer gewinnt nur ${totalLiftNorm.toFixed(2)} Rumpflängen an Höhe. Ein tieferer Dip und voller Durchstreck-Impuls der Bases schafft mehr Zeit in der Luft.`
                });
            }
 
            if (earlyTwistError !== null) {
-               diagnoses.push({
-                   role: "cause",
+               keys.tempo = { label: "Tempo", state: "bad", text: "Früh-Twist" };
+               events.push({
+                   type: "cause",
                    time: earlyTwistError.time,
-                   title: "Zu früher Twist-Ansatz im Full-Up",
-                   desc: `Bei ${earlyTwistError.time.toFixed(2)}s setzt die Rotation bereits mitten im tiefen Steigflug ein (${earlyTwistError.velTop.toFixed(0)} %/s), statt erst vertikal Höhe zu gewinnen und dann zu drehen.`
+                   title: "Tempo & Rotation: Zu früher Twist-Ansatz",
+                   desc: `Bei ${earlyTwistError.time.toFixed(2)}s beginnt die Drehung mitten im tiefen Steigflug. Erst vertikalen Hub aus den Beinen beenden, dann oben die Schulter/Hüfte eindrehen.`
+               });
+           } else if (lateFlipError !== null) {
+               keys.tempo = { label: "Tempo", state: "bad", text: "Spät-Flip" };
+               events.push({
+                   type: "cause",
+                   time: lateFlipError.time,
+                   title: "Tempo & Inversion: Flip erst im Sinkflug",
+                   desc: `Bei ${lateFlipError.time.toFixed(2)}s befindet sich der Flyer kopfüber bereits abwärts. Mehr vertikaler Push vor dem Einleiten der Rotation hält den Flip über dem Scheitelpunkt.`
                });
            }
 
-           if (apexTimingError !== null) {
-               diagnoses.push({
-                   role: "cause",
-                   time: apexTimingError.time,
-                   title: "Flip/Rewind erst in der Fallphase",
-                   desc: `Bei ${apexTimingError.time.toFixed(2)}s befindet sich der Flyer kopfüber bereits im Sinkflug (${apexTimingError.fallVel.toFixed(0)} %/s) – der Flip wurde zu spät eingeleitet oder der Release hatte zu wenig Aufwärts-Drive.`
+           if (maxBendError.time !== null) {
+               keys.tension = { label: "Spannung", state: maxBendError.deg > 36 ? "bad" : "warn", text: `${maxBendError.deg.toFixed(0)}° Knick` };
+               const contextText = (elementType === "handstand" || maxBendError.inverted)
+                   ? "In der Inversion weicht die Hüfte aus der Schulter-Bein-Linie ab (Hohlkreuz/Banana-Back). Rumpf und Gesäß aktiv festmachen."
+                   : "Unter Last knickt der Flyer im Hüftwinkel ein – dadurch verpufft der Aufwärts-Impuls der Bases.";
+               events.push({
+                   type: "cause",
+                   time: maxBendError.time,
+                   title: "Körperspannung: Hüftwinkel öffnet/knickt ab",
+                   desc: `Bei ${maxBendError.time.toFixed(2)}s weicht die Körperlinie um ${maxBendError.deg.toFixed(0)}° ab. ${contextText}`
                });
            }
 
-           if (offAxisRotationError !== null) {
-               diagnoses.push({
-                   role: "symptom",
-                   time: offAxisRotationError.time,
-                   title: `Drehachse verlässt Lot nach ${offAxisRotationError.dir}`,
-                   desc: `Bei ${offAxisRotationError.time.toFixed(2)}s wandert der Schwerpunkt während der Drehung ${offAxisRotationError.shift.toFixed(1)}% nach ${offAxisRotationError.dir} aus dem Stunt-Zylinder.`
+           if (maxAxisDrift.time !== null) {
+               keys.axis = { label: "Achse", state: maxAxisDrift.shift > driftLimit * 1.4 ? "bad" : "warn", text: `Drift ${maxAxisDrift.dir}` };
+               events.push({
+                   type: "symptom",
+                   time: maxAxisDrift.time,
+                   title: `Achse: Schwerpunkt wandert nach ${maxAxisDrift.dir}`,
+                   desc: `Bei ${maxAxisDrift.time.toFixed(2)}s verlässt der Flyer-Schwerpunkt den Stunt-Zylinder um ${(maxAxisDrift.shift * 100).toFixed(0)}% einer Rumpflänge nach ${maxAxisDrift.dir}.`
                });
            }
 
-           // Fallback für geradlinige Stunts, falls kein spezifischer Rotationsfehler greift
-           if (diagnoses.length === 0) {
-               const maxDriftFrame = [...series].sort((a, b) => Math.abs(b.lotShiftPct) - Math.abs(a.lotShiftPct))[0];
-               if (maxDriftFrame && Math.abs(maxDriftFrame.lotShiftPct) > latDriftThreshold) {
-                   const dir = maxDriftFrame.lotShiftPct > 0 ? "rechts" : "links";
-                   diagnoses.push({
-                       role: "symptom",
-                       time: maxDriftFrame.t,
-                       title: `Schwerpunkt-Drift nach ${dir}`,
-                       desc: `Bei ${maxDriftFrame.t.toFixed(2)}s weicht die Stunt-Achse ${Math.abs(maxDriftFrame.lotShiftPct).toFixed(1)}% nach ${dir} vom Boden-Lot ab.`
-                   });
+           const strengths = [];
+           if (keys.timing.state === "ok") strengths.push("Saubere Synchronität zwischen Bases und Flyer beim Impuls");
+           if (keys.axis.state === "ok") strengths.push("Stabile vertikale Achse – der Schwerpunkt bleibt sicher im Lot");
+           if (keys.tension.state === "ok") strengths.push(elementType === "handstand" ? "Gestreckte, kontrollierte Handstand-Linie ohne Hohlkreuz" : "Starke Rumpfspannung des Flyers während der Kraftübertragung");
+           if (keys.tempo.state === "ok" && keys.hub.state === "ok") strengths.push(`Dynamischer Aufwärts-Drive (${totalLiftNorm.toFixed(1)}x Rumpflänge Hub)`);
+
+           events.sort((a, b) => a.time - b.time);
+           const filteredEvents = [];
+           for (const ev of events) {
+               if (!filteredEvents.some(x => Math.abs(x.time - ev.time) < 0.35)) {
+                   filteredEvents.push(ev);
                }
+               if (filteredEvents.length >= 4) break;
            }
-
-           diagnoses.sort((a, b) => a.time - b.time);
-           const filtered = [];
-           for (const d of diagnoses) {
-               if (!filtered.some(x => Math.abs(x.time - d.time) < 0.4)) {
-                   filtered.push(d);
-               }
-               if (filtered.length >= 4) break;
-           }
-
-           const dipToPeakStr = (dipTurnTime !== null && peakVelTime !== null && peakVelTime > dipTurnTime)
-               ? `${(peakVelTime - dipTurnTime).toFixed(2)} s`
-               : "--";
 
            scanMeta.textContent = `${perspectiveLabel} | ${elementLabel}`;
            timelineMarkers.innerHTML = "";
 
+           const iconForState = (st) => st === "ok" ? "✅" : (st === "warn" ? "⚠️" : "❌");
+
            let html = `
-               <div class="section-header"><span>⛓️ KETTEN- & ROTATIONS-BILANZ</span><span>Tippen = 0,5x Loop</span></div>
-               <div class="chain-overview">
-                   <div class="chain-pill">
-                       <div class="chain-pill-label">Erkannter Typ</div>
-                       <div class="chain-pill-val" style="color:#38bdf8;">${elementLabel}</div>
-                   </div>
-                   <div class="chain-pill">
-                       <div class="chain-pill-label">Dip → Peak</div>
-                       <div class="chain-pill-val" style="color:#ec4899;">${dipToPeakStr}</div>
-                   </div>
-                   <div class="chain-pill">
-                       <div class="chain-pill-label">Perspektive</div>
-                       <div class="chain-pill-val" style="color:#10b981;">${perspectiveLabel}</div>
-                   </div>
+               <div class="section-header">
+                   <span>⛓️ 5 SCHLÜSSEL (${elementLabel.toUpperCase()})</span>
+                   <span>Tippen = 0,5x Loop</span>
+               </div>
+               <div class="keys-grid">
+                   ${Object.values(keys).map(k => `
+                       <div class="key-pill ${k.state}">
+                           <div class="key-pill-label">${k.label}</div>
+                           <div class="key-pill-status">${iconForState(k.state)} ${k.text}</div>
+                       </div>
+                   `).join('')}
                </div>`;
 
-           if (filtered.length === 0) {
+           if (strengths.length > 0) {
+               const peakTime = peakLiftVel.time || series[Math.floor(series.length / 2)].t;
+               const pctGood = (peakTime / video.duration) * 100;
+               timelineMarkers.innerHTML += `<div class="marker-dot good" style="left:${pctGood}%;"></div>`;
+
                html += `
-                   <div class="finding-card good">
+                   <div class="finding-card good-card" data-time="${peakTime}">
                        <div class="finding-top">
-                           <span class="finding-title">✅ Saubere Achse & Synchronität (${elementLabel})</span>
+                           <span class="finding-title">✅ Was gut funktioniert hat</span>
+                           <span class="finding-time good-time">${peakTime.toFixed(2)}s</span>
                        </div>
-                       <div class="finding-desc">
-                           Der Schwerpunkt blieb während des gesamten Ablaufs im Stunt-Zylinder und die Kraftübertragung zwischen Bases und Flyer lief ohne Bruch.
-                       </div>
+                       <div class="finding-desc">${strengths.map(s => `• ${s}`).join('<br>')}</div>
+                       <div class="finding-hint">▶ Tippen für 0,5x-Ansicht des Höhepunkts</div>
                    </div>`;
-               findingsList.innerHTML = html;
-               jumpToTime(series[0].t, false);
-               return;
            }
 
-           filtered.forEach((item, idx) => {
+           filteredEvents.forEach((item, idx) => {
                const pct = (item.time / video.duration) * 100;
-               const dotClass = item.role === "cause" ? "marker-dot cause" : "marker-dot";
+               const dotClass = item.type === "cause" ? "marker-dot cause" : "marker-dot";
                timelineMarkers.innerHTML += `<div class="${dotClass}" style="left:${pct}%;"></div>`;
 
-               const cardClass = item.role === "cause" ? "cause-card" : "";
-               const label = idx === 0 ? "🎯 Frühester Auslöser" : `Ketten-Punkt #${idx + 1}`;
+               const cardClass = item.type === "cause" ? "cause-card" : "";
+               const prefix = idx === 0 ? "🎯 Frühester Auslöser" : `Ketten-Punkt #${idx + 1}`;
+
                html += `
                    <div class="finding-card ${cardClass}" data-time="${item.time}">
                        <div class="finding-top">
-                           <span class="finding-title">${label}: ${item.title}</span>
+                           <span class="finding-title">${prefix}: ${item.title}</span>
                            <span class="finding-time">${item.time.toFixed(2)}s</span>
                        </div>
                        <div class="finding-desc">${item.desc}</div>
-                       <div class="finding-hint">▶ Tippen für 0,5x-Zeitlupe am Auslöser (${Math.max(0, item.time - 0.45).toFixed(2)}s)</div>
+                       <div class="finding-hint">▶ Tippen für 0,5x-Zeitlupe am Auslöser</div>
                    </div>`;
            });
 
@@ -943,12 +982,13 @@
                });
            });
 
-           jumpToTime(filtered[0].time, false);
+           const initialJump = filteredEvents.length > 0 ? filteredEvents[0].time : (peakLiftVel.time || series[0].t);
+           jumpToTime(initialJump, false);
        }
 
        function jumpToTime(targetTime, autoPlay) {
-           loopStart = Math.max(0, targetTime - 0.5);
-           loopEnd = Math.min(video.duration, targetTime + 0.6);
+           loopStart = Math.max(0, targetTime - 0.55);
+           loopEnd = Math.min(video.duration, targetTime + 0.65);
            isLoopActive = true;
            updateLoopUI();
 
@@ -964,7 +1004,7 @@
            }
        }
 
-       // 4. Wiedergabe & Zeitleiste
+       // 4. Wiedergabe & Steuerung
        document.getElementById('btn-play').addEventListener('click', async () => {
            if (!video.src) return;
            if (video.paused) {
@@ -1049,7 +1089,6 @@
            const btnToggle = document.getElementById('btn-loop-toggle');
            btnToggle.textContent = isLoopActive ? "🔁 Loop: An" : "🔁 Loop: Aus";
            btnToggle.classList.toggle('active-loop', isLoopActive);
-
            if (isLoopActive && loopStart !== null && loopEnd !== null && video.duration > 0) {
                const leftPct = (loopStart / video.duration) * 100;
                const widthPct = ((loopEnd - loopStart) / video.duration) * 100;
@@ -1083,11 +1122,10 @@
            timeDisplay.textContent = `${mins}:${secs}`;
        }
 
-       // 5. Visualisierung (Schwerpunkt-Zylinder & Achsen)
+       // 5. Visualisierung (Körper-Linien, Handstand-Achse & Schwerpunkt-Spur)
        function renderCurrentFrame() {
            if (video.readyState < 2) return;
            const cacheKey = Math.round(video.currentTime * 20);
-
            if (poseCache.has(cacheKey)) {
                drawScene(poseCache.get(cacheKey));
                return;
@@ -1103,7 +1141,6 @@
            }
            isProcessingAI = true;
            aiCtx.drawImage(video, 0, 0, aiCanvas.width, aiCanvas.height);
-
            setTimeout(() => {
                try {
                    const result = poseLandmarker.detect(aiCanvas);
@@ -1127,16 +1164,15 @@
            ctx.clearRect(0, 0, canvas.width, canvas.height);
            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-           // Schwerpunkt-Spur (COM-Bahn) einzeichnen – funktioniert auch bei Full-Ups & Rewinds sauber!
            if (showMotionTrail && chainData.length > 1) {
                const visible = chainData.filter(f => f.t <= video.currentTime + 0.05);
                for (let i = 1; i < visible.length; i++) {
                    const p1 = visible[i - 1];
                    const p2 = visible[i];
                    ctx.beginPath();
-                   ctx.moveTo(p1.topX * canvas.width, p1.topY * canvas.height);
-                   ctx.lineTo(p2.topX * canvas.width, p2.topY * canvas.height);
-                   ctx.strokeStyle = p2.topInverted ? "#ec4899" : "#38bdf8";
+                   ctx.moveTo(p1.flyerX * canvas.width, p1.flyerY * canvas.height);
+                   ctx.lineTo(p2.flyerX * canvas.width, p2.flyerY * canvas.height);
+                   ctx.strokeStyle = p2.flyerInverted ? "#ec4899" : "#38bdf8";
                    ctx.lineWidth = 3.5;
                    ctx.lineCap = "round";
                    ctx.stroke();
@@ -1145,17 +1181,19 @@
 
            if (poses && poses.length > 0) {
                const bodies = poses.map((lm) => {
+                   const wrist = midpoint(lm[15], lm[16]);
                    const shoulder = midpoint(lm[11], lm[12]);
                    const hip = midpoint(lm[23], lm[24]);
                    const ankle = midpoint(lm[27], lm[28]);
-                   const dx = Math.abs(shoulder.x - hip.x);
-                   const dy = Math.abs(shoulder.y - hip.y);
-                   const leanDeg = dy === 0 ? 90 : Math.atan(dx / dy) * (180 / Math.PI);
-                   const isInverted = hip.y < shoulder.y - 0.02;
-                   return { shoulder, hip, ankle, leanDeg, isInverted };
-               }).sort((a, b) => ((a.shoulder.y + a.hip.y)/2) - ((b.shoulder.y + b.hip.y)/2));
+                   const torsoLen = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
+                   const isInverted = hip.y < shoulder.y - 0.015;
+                   const bendDeg = Math.abs(180 - calcAngleDeg(shoulder, hip, ankle));
+                   const highestY = Math.min(shoulder.y, hip.y, ankle.y);
+                   const comY = (shoulder.y + hip.y) / 2;
+                   return { wrist, shoulder, hip, ankle, torsoLen, isInverted, bendDeg, highestY, comY };
+               }).filter(p => p.torsoLen > 0.04 && p.torsoLen < 0.55)
+                 .sort((a, b) => (a.comY + a.highestY) - (b.comY + b.highestY));
 
-               // Plattform-Linie zwischen Bases
                const bases = bodies.slice(1).sort((a, b) => a.hip.x - b.hip.x);
                if (bases.length >= 2) {
                    const leftB = bases[0];
@@ -1172,9 +1210,10 @@
                }
 
                bodies.forEach((b, idx) => {
-                   const color = idx === 0
-                       ? (b.isInverted ? "#ec4899" : (b.leanDeg > 16 ? "#ef4444" : "#38bdf8"))
-                       : (b.leanDeg > 16 ? "#f59e0b" : "#10b981");
+                   const isFlyer = idx === 0;
+                   const color = isFlyer
+                       ? (b.bendDeg > 28 ? "#ef4444" : (b.isInverted ? "#ec4899" : "#38bdf8"))
+                       : (b.bendDeg > 28 ? "#f59e0b" : "#10b981");
 
                    const ax = b.ankle.x * canvas.width;
                    const ay = b.ankle.y * canvas.height;
@@ -1184,17 +1223,23 @@
                    const sy = b.shoulder.y * canvas.height;
 
                    ctx.beginPath();
-                   ctx.moveTo(ax, ay);
-                   ctx.lineTo(hx, hy);
-                   ctx.lineTo(sx, sy);
+                   if (isFlyer && b.isInverted) {
+                       ctx.moveTo(b.wrist.x * canvas.width, b.wrist.y * canvas.height);
+                       ctx.lineTo(sx, sy);
+                       ctx.lineTo(hx, hy);
+                       ctx.lineTo(ax, ay);
+                   } else {
+                       ctx.moveTo(ax, ay);
+                       ctx.lineTo(hx, hy);
+                       ctx.lineTo(sx, sy);
+                   }
                    ctx.strokeStyle = color;
-                   ctx.lineWidth = idx === 0 ? 4.5 : 3.5;
+                   ctx.lineWidth = isFlyer ? 4.5 : 3.5;
                    ctx.lineCap = "round";
                    ctx.lineJoin = "round";
                    ctx.stroke();
 
-                   // Schwerpunkt-Punkt beim obersten Athleten hervorheben
-                   if (idx === 0) {
+                   if (isFlyer) {
                        const cx = (hx + sx) / 2;
                        const cy = (hy + sy) / 2;
                        ctx.beginPath();
@@ -1212,9 +1257,24 @@
            ctx.restore();
        }
 
-       function midpoint(p1, p2) { return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }; }
+       function midpoint(p1, p2) {
+           return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+       }
 
-       // 6. Buttons
+       function calcAngleDeg(a, b, c) {
+           const v1x = a.x - b.x;
+           const v1y = a.y - b.y;
+           const v2x = c.x - b.x;
+           const v2y = c.y - b.y;
+           const dot = v1x * v2x + v1y * v2y;
+           const mag1 = Math.hypot(v1x, v1y);
+           const mag2 = Math.hypot(v2x, v2y);
+           if (mag1 === 0 || mag2 === 0) return 180;
+           const cosVal = Math.max(-1, Math.min(1, dot / (mag1 * mag2)));
+           return Math.acos(cosVal) * (180 / Math.PI);
+       }
+
+       // 6. Buttons & Zeichen-Tool
        const btnTrail = document.getElementById('btn-trail');
        btnTrail.addEventListener('click', () => {
            showMotionTrail = !showMotionTrail;
@@ -1273,6 +1333,6 @@
                ctx.stroke();
            });
        }
-   </script>
+      </script>
 </body>
 </html>

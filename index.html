@@ -4,15 +4,14 @@
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-   <title>CheerCoach V13 – Achsen, Timing & Tempo</title>
+   <title>CheerCoach V14 – Achsen, Auto-Timing & Tempo</title>
    <style>
        :root {
            --bg-dark: #090d16;
            --panel-bg: #131b2e;
            --accent: #ec4899;
            --accent-hover: #db2777;
-           --flyer-color: #38bdf8;
-           --base-color: #10b981;
+           --ok-color: #10b981;
            --warn-color: #f59e0b;
            --danger: #ef4444;
            --text-main: #f8fafc;
@@ -62,14 +61,14 @@
            font-weight: 600;
            border: 1px solid #334155;
        }
-       .badge.ready { color: var(--base-color); border-color: rgba(16, 185, 129, 0.4); }
+       .badge.ready { color: var(--ok-color); border-color: rgba(16, 185, 129, 0.4); }
        .badge.error { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
 
        .workspace {
            position: relative;
            width: 100%;
-           height: 55dvh;
-           min-height: 280px;
+           height: 58dvh;
+           min-height: 300px;
            display: flex;
            justify-content: center;
            align-items: center;
@@ -89,7 +88,6 @@
            object-fit: contain;
        }
 
-       /* 3-Fokus-Karten: Achse, Timing, Tempo */
        .hud-pill {
            position: absolute;
            top: 8px;
@@ -117,7 +115,7 @@
            letter-spacing: 0.4px;
        }
        .metric-val {
-           font-size: 0.85rem;
+           font-size: 0.86rem;
            font-weight: 700;
            margin-top: 2px;
            font-variant-numeric: tabular-nums;
@@ -125,7 +123,7 @@
 
        .coaching-bar {
            background: #0b1120;
-           border-top: 2px solid var(--base-color);
+           border-top: 2px solid var(--ok-color);
            border-bottom: 1px solid #1e293b;
            padding: 8px 12px;
            min-height: 44px;
@@ -149,7 +147,7 @@
            display: flex;
            align-items: center;
            gap: 10px;
-           margin-bottom: 10px;
+           margin-bottom: 12px;
            padding: 4px 0;
        }
        .slider-box {
@@ -184,28 +182,6 @@
            text-align: right;
        }
 
-       /* Timing-Leiste (Dip -> Push -> Catch) */
-       .timing-bar {
-           display: flex;
-           gap: 6px;
-           margin-bottom: 10px;
-           background: #0b1120;
-           padding: 6px 8px;
-           border-radius: 8px;
-           border: 1px solid #1e293b;
-           align-items: center;
-           justify-content: space-between;
-           flex-wrap: wrap;
-       }
-       .timing-step {
-           font-size: 0.75rem;
-           color: var(--text-muted);
-           font-variant-numeric: tabular-nums;
-       }
-       .timing-step strong {
-           color: var(--text-main);
-       }
-
        .btn-row {
            display: flex;
            flex-direction: column;
@@ -221,9 +197,9 @@
            background: #1e293b;
            color: white;
            border: 1px solid #334155;
-           padding: 8px 10px;
+           padding: 9px 11px;
            border-radius: 8px;
-           font-size: 0.78rem;
+           font-size: 0.8rem;
            cursor: pointer;
            display: inline-flex;
            align-items: center;
@@ -234,8 +210,7 @@
        }
        button:active, .file-label:active { transform: scale(0.97); }
        button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
-       button.timing-btn { background: #1e1b4b; border-color: #4f46e5; color: #c7d2fe; }
-       button.active-toggle { background: rgba(56, 189, 248, 0.2); border-color: var(--flyer-color); color: var(--flyer-color); font-weight: 600; }
+       button.active-toggle { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #38bdf8; font-weight: 600; }
        button.active-loop { background: rgba(236, 72, 153, 0.25); border-color: var(--accent); color: #f472b6; font-weight: 700; }
        button.active-tool { background: var(--warn-color); color: #000; font-weight: bold; }
        input[type="file"] { display: none; }
@@ -243,7 +218,7 @@
 </head>
 <body>
    <header>
-       <h1>🎀 CheerCoach V13</h1>
+       <h1>🎀 CheerCoach V14</h1>
        <div class="badge" id="ai-status">⏳ Starte KI...</div>
    </header>
 
@@ -253,23 +228,23 @@
 
        <div class="hud-pill">
            <div class="metric-card">
-               <div class="metric-label">Flyer-Achse</div>
-               <div class="metric-val" id="hud-axis">--</div>
-           </div>
-           <div class="metric-card">
-               <div class="metric-label">Base-Achse</div>
-               <div class="metric-val" id="hud-base">--</div>
+               <div class="metric-label">Stunt-Lot</div>
+               <div class="metric-val" id="hud-lot">--</div>
            </div>
            <div class="metric-card">
                <div class="metric-label">Drive-Tempo</div>
                <div class="metric-val" id="hud-speed">--</div>
+           </div>
+           <div class="metric-card">
+               <div class="metric-label">Dip → Top</div>
+               <div class="metric-val" id="hud-timing">--</div>
            </div>
        </div>
    </div>
 
    <div class="coaching-bar" id="coaching-bar">
        <div class="coaching-text" id="live-feedback">
-           📁 Video laden – Fokus auf Achsen (Flyer & Bases), Timing (Dip/Push/Lock) und Drive-Tempo.
+           📁 Video laden – erkennt automatisch Stunt-Lot, Drive-Tempo und Dip-zu-Top-Zeit ohne Rollen-Raten.
        </div>
    </div>
 
@@ -282,20 +257,7 @@
            <div class="time-display" id="time-display">00:00.00</div>
        </div>
 
-       <!-- Stoppuhr / Phasen-Timing (Dip -> Push -> Catch) -->
-       <div class="timing-bar">
-           <div style="display:flex; gap:5px;">
-               <button class="timing-btn" id="btn-mark-dip">⏱ 1. Dip</button>
-               <button class="timing-btn" id="btn-mark-push">⏱ 2. Push</button>
-               <button class="timing-btn" id="btn-mark-lock">⏱ 3. Catch</button>
-           </div>
-           <div class="timing-step" id="timing-summary">
-               Dip→Push: <strong>--</strong> | Push→Catch: <strong>--</strong>
-           </div>
-       </div>
-
        <div class="btn-row">
-           <!-- Zeile 1: Video & Tempo -->
            <div class="btn-group">
                <label class="file-label" for="video-upload">📁 Video</label>
                <input type="file" id="video-upload" accept="video/*">
@@ -305,7 +267,6 @@
                <button id="btn-speed">0.5x</button>
            </div>
 
-           <!-- Zeile 2: A-B Loop & Max-Speed Sprung -->
            <div class="btn-group">
                <button id="btn-loop-a">[A Start</button>
                <button id="btn-loop-b">B] Ende</button>
@@ -313,9 +274,9 @@
                <button id="btn-jump-peak">🚀 Peak-Drive</button>
            </div>
 
-           <!-- Zeile 3: Visuelle Hilfen -->
            <div class="btn-group">
-               <button id="btn-trail" class="active-toggle">✨ Hüft-Spur: An</button>
+               <button id="btn-trail" class="active-toggle">✨ Spur: An</button>
+               <button id="btn-axes" class="active-toggle">📐 Achsen: An</button>
                <button id="btn-draw">✏ Stift</button>
                <button id="btn-clear">🗑️ Reset</button>
            </div>
@@ -333,10 +294,9 @@
        const loopHighlight = document.getElementById('loop-highlight');
        const timeDisplay = document.getElementById('time-display');
 
-       const hudAxis = document.getElementById('hud-axis');
-       const hudBase = document.getElementById('hud-base');
+       const hudLot = document.getElementById('hud-lot');
        const hudSpeed = document.getElementById('hud-speed');
-       const timingSummary = document.getElementById('timing-summary');
+       const hudTiming = document.getElementById('hud-timing');
 
        const aiCanvas = document.createElement('canvas');
        const aiCtx = aiCanvas.getContext('2d', { willReadFrequently: true });
@@ -345,32 +305,35 @@
        const speeds = [0.25, 0.5, 0.75, 1.0];
        let speedIndex = 1;
 
-       // Werkzeuge
        let showMotionTrail = true;
+       let showPersonAxes = true;
        let isDrawingMode = false;
        let isDrawing = false;
        let customLines = [];
        let currentLine = null;
 
-       // Glättung & Tempo-Tracking
-       let smoothedFlyer = null;
-       let prevFlyerHipY = null;
-       let prevVideoTime = null;
-       let smoothedSpeed = 0; // in Körperhöhen pro Sekunde (BH/s)
-       let peakDriveRecord = { time: null, speed: 0 };
-       let motionTrail = []; // [{x, y, speedNorm, isOut}]
+       // Stunt-Cluster Tracking (kein Rollen-Raten!)
+       let smoothedTopY = null;
+       let smoothedCenterX = null;
+       let baseAnchorX = null; // Boden-Lot des Stunts
+       let prevTopY = null;
+       let prevTime = null;
+       let smoothedVelocity = 0; // Positiv = Aufwärtsbewegung
+       let motionTrail = []; // [{x, y, color, width}]
 
-       // Timing-Marker (in Sekunden)
-       let tDip = null;
-       let tPush = null;
-       let tLock = null;
+       // Automatische Dip -> Top Timing-Erkennung
+       let lowestDipY = 0; // Im Bild ist unten = größeres Y
+       let dipTime = null;
+       let highestTopY = 1; // Im Bild ist oben = kleineres Y
+       let topTime = null;
+       let autoDurationSec = null;
+       let peakDriveRecord = { time: null, speed: 0 };
 
        // A-B Loop
        let loopStart = null;
        let loopEnd = null;
        let isLoopActive = false;
 
-       // Verarbeitung
        let isProcessingAI = false;
        let pendingSeekAnalyze = false;
        let desiredSeekTime = null;
@@ -395,10 +358,10 @@
                        delegate: isIOS ? "CPU" : "GPU"
                    },
                    runningMode: "IMAGE",
-                   numPoses: 5,
-                   minPoseDetectionConfidence: 0.45,
-                   minPosePresenceConfidence: 0.45,
-                   minTrackingConfidence: 0.45
+                   numPoses: 6,
+                   minPoseDetectionConfidence: 0.4,
+                   minPosePresenceConfidence: 0.4,
+                   minTrackingConfidence: 0.4
                });
 
                aiStatus.textContent = "✅ KI Bereit";
@@ -407,7 +370,7 @@
            } catch (_) {
                aiStatus.textContent = "❌ KI Fehler";
                aiStatus.classList.add('error');
-               liveFeedback.textContent = "⚠️ KI konnte nicht geladen werden. Video-Player, Stoppuhr & Stift funktionieren trotzdem.";
+               liveFeedback.textContent = "⚠️ KI konnte nicht geladen werden. Video-Player & Stift funktionieren trotzdem.";
            }
        }
        initAI();
@@ -443,27 +406,36 @@
                } catch (_) {
                    video.currentTime = 0.05;
                }
-               liveFeedback.textContent = "✅ Bereit! Nutze Play, die Zeitleiste oder die 3 Timing-Buttons (Dip → Push → Catch).";
+               liveFeedback.textContent = "✅ Bereit! Drücke Play – Achse, Drive-Tempo und Dip→Top-Zeit laufen vollautomatisch.";
            };
        });
 
        function resetAll() {
            poseCache.clear();
            customLines = [];
-           smoothedFlyer = null;
-           prevFlyerHipY = null;
-           prevVideoTime = null;
-           smoothedSpeed = 0;
-           peakDriveRecord = { time: null, speed: 0 };
+           resetTrackingState();
            motionTrail = [];
-           tDip = null;
-           tPush = null;
-           tLock = null;
+           lowestDipY = 0;
+           dipTime = null;
+           highestTopY = 1;
+           topTime = null;
+           autoDurationSec = null;
+           peakDriveRecord = { time: null, speed: 0 };
            loopStart = null;
            loopEnd = null;
            isLoopActive = false;
-           updateTimingUI();
+           hudLot.textContent = "--";
+           hudSpeed.textContent = "--";
+           hudTiming.textContent = "--";
            updateLoopUI();
+       }
+
+       function resetTrackingState() {
+           smoothedTopY = null;
+           smoothedCenterX = null;
+           prevTopY = null;
+           prevTime = null;
+           smoothedVelocity = 0;
        }
 
        // 3. Wiedergabe & Zeitleiste
@@ -473,7 +445,7 @@
                if (isLoopActive && loopStart !== null && loopEnd !== null) {
                    if (video.currentTime < loopStart || video.currentTime >= loopEnd) {
                        video.currentTime = loopStart;
-                       resetTrackingState();
+                       resetCycleMetrics();
                    }
                }
                video.playbackRate = speeds[speedIndex];
@@ -485,6 +457,16 @@
                document.getElementById('btn-play').textContent = "⏯ Play";
            }
        });
+
+       function resetCycleMetrics() {
+           resetTrackingState();
+           motionTrail = [];
+           lowestDipY = 0;
+           dipTime = null;
+           highestTopY = 1;
+           topTime = null;
+           autoDurationSec = null;
+       }
 
        document.getElementById('btn-speed').addEventListener('click', (e) => {
            speedIndex = (speedIndex + 1) % speeds.length;
@@ -507,13 +489,6 @@
            resetTrackingState();
            seekVideo(Math.min(video.duration, video.currentTime + 0.033));
        });
-
-       function resetTrackingState() {
-           smoothedFlyer = null;
-           prevFlyerHipY = null;
-           prevVideoTime = null;
-           smoothedSpeed = 0;
-       }
 
        function seekVideo(targetTime) {
            if (!Number.isFinite(targetTime)) return;
@@ -549,40 +524,13 @@
            triggerAIAnalysis();
        });
 
-       // 4. Phasen-Timing (Dip -> Push -> Catch)
-       document.getElementById('btn-mark-dip').addEventListener('click', () => {
-           if (!video.src) return;
-           tDip = video.currentTime;
-           updateTimingUI();
-       });
-       document.getElementById('btn-mark-push').addEventListener('click', () => {
-           if (!video.src) return;
-           tPush = video.currentTime;
-           updateTimingUI();
-       });
-       document.getElementById('btn-mark-lock').addEventListener('click', () => {
-           if (!video.src) return;
-           tLock = video.currentTime;
-           updateTimingUI();
-       });
-
-       function updateTimingUI() {
-           document.getElementById('btn-mark-dip').textContent = tDip !== null ? `⏱ Dip: ${tDip.toFixed(2)}s` : "⏱ 1. Dip";
-           document.getElementById('btn-mark-push').textContent = tPush !== null ? `⏱ Push: ${tPush.toFixed(2)}s` : "⏱ 2. Push";
-           document.getElementById('btn-mark-lock').textContent = tLock !== null ? `⏱ Catch: ${tLock.toFixed(2)}s` : "⏱ 3. Catch";
-
-           const d1 = (tDip !== null && tPush !== null && tPush >= tDip) ? `${(tPush - tDip).toFixed(2)}s` : "--";
-           const d2 = (tPush !== null && tLock !== null && tLock >= tPush) ? `${(tLock - tPush).toFixed(2)}s` : "--";
-           timingSummary.innerHTML = `Dip→Push: <strong>${d1}</strong> | Push→Catch: <strong>${d2}</strong>`;
-       }
-
-       // 5. A-B Loop & Peak-Drive Sprung
+       // A-B Loop
        document.getElementById('btn-loop-a').addEventListener('click', () => {
            if (!video.src) return;
            loopStart = video.currentTime;
            if (loopEnd !== null && loopEnd <= loopStart) loopEnd = Math.min(video.duration, loopStart + 1.5);
            isLoopActive = true;
-           motionTrail = [];
+           resetCycleMetrics();
            updateLoopUI();
        });
 
@@ -607,15 +555,14 @@
        document.getElementById('btn-jump-peak').addEventListener('click', () => {
            if (!video.src) return;
            if (peakDriveRecord.time === null || peakDriveRecord.speed <= 0.1) {
-               liveFeedback.textContent = "ℹ️ Spiele den Stunt erst ab, damit der schnellste Drive-Moment erkannt wird.";
+               liveFeedback.textContent = "ℹ️ Spiele das Video erst ab, damit der schnellste Drive-Moment erkannt wird.";
                return;
            }
-           loopStart = Math.max(0, peakDriveRecord.time - 0.7);
-           loopEnd = Math.min(video.duration, peakDriveRecord.time + 0.7);
+           loopStart = Math.max(0, peakDriveRecord.time - 0.75);
+           loopEnd = Math.min(video.duration, peakDriveRecord.time + 0.75);
            isLoopActive = true;
            updateLoopUI();
-           resetTrackingState();
-           motionTrail = [];
+           resetCycleMetrics();
            video.currentTime = loopStart;
            video.playbackRate = 0.5;
            speedIndex = 1;
@@ -646,8 +593,7 @@
                if (isLoopActive && loopStart !== null && loopEnd !== null) {
                    if (video.currentTime >= loopEnd) {
                        video.currentTime = loopStart;
-                       resetTrackingState();
-                       motionTrail = [];
+                       resetCycleMetrics();
                    }
                }
                updateTimeUI(video.currentTime);
@@ -665,7 +611,7 @@
            timeDisplay.textContent = `${mins}:${secs}`;
        }
 
-       // 6. KI-Analyse: Achsen (Flyer & Bases) + Drive-Tempo
+       // 4. Stunt-Gesamt-Analyse (ohne fragiles Flyer/Base-Raten!)
        function triggerAIAnalysis() {
            if (video.readyState < 2) return;
            if (!poseLandmarker) {
@@ -709,127 +655,154 @@
            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
            if (poses && poses.length > 0) {
-               // Personen nach Höhe (Hüft-Y) sortieren: Oberste Person = Flyer, darunter = Bases
-               const persons = poses.map((lm) => {
+               // Alle erkannten Personen als gleichwertige Körperachsen behandeln (kein Rollen-Raten!)
+               const bodies = poses.map((lm) => {
                    const shoulder = midpoint(lm[11], lm[12]);
                    const hip = midpoint(lm[23], lm[24]);
-                   const standAnkle = lm[27].y > lm[28].y ? lm[27] : lm[28];
-                   const bodyHeight = Math.max(0.06, Math.abs(standAnkle.y - shoulder.y));
-                   return { lm, shoulder, hip, standAnkle, bodyHeight };
-               }).sort((a, b) => a.hip.y - b.hip.y);
-
-               const rawFlyer = persons[0];
-               const bases = persons.slice(1);
-
-               // 1. Base-Achsen zeichnen (Schubrichtung der Bases)
-               let maxBaseLeanDeg = 0;
-               bases.forEach((b) => {
-                   const leanDeg = calculateVerticalAngle(b.hip, b.shoulder);
-                   if (leanDeg > maxBaseLeanDeg) maxBaseLeanDeg = leanDeg;
-                   const baseColor = leanDeg > 16 ? "#f59e0b" : "#10b981";
-                   drawAxisLine(b.standAnkle, b.hip, b.shoulder, baseColor, 3.5);
+                   const ankle = midpoint(lm[27], lm[28]);
+                   const leanDeg = calculateVerticalAngle(hip, shoulder);
+                   return { shoulder, hip, ankle, leanDeg };
                });
 
-               // 2. Flyer-Achse glätten & auswerten
-               const f = smoothFlyerData(rawFlyer);
-               const com = { x: f.shoulder.x * 0.55 + f.hip.x * 0.45, y: f.shoulder.y * 0.55 + f.hip.y * 0.45 };
-               const signedLotPct = ((com.x - f.standAnkle.x) / f.bodyHeight) * 100;
-               const absLotPct = Math.abs(signedLotPct);
-               const isFlyerOut = absLotPct > 10;
-               const flyerColor = isFlyerOut ? "#ef4444" : (absLotPct > 6 ? "#f59e0b" : "#38bdf8");
+               // 1. Einzelne Körperachsen neutral einzeichnen (Grün = senkrecht, Gelb = geneigt > 15°)
+               if (showPersonAxes) {
+                   bodies.forEach((b) => {
+                       const color = b.leanDeg > 16 ? "#f59e0b" : "#10b981";
+                       drawBodyAxis(b.ankle, b.hip, b.shoulder, color);
+                   });
+               }
 
-               // 3. Drive-Tempo berechnen (Vertikale Hubgeschwindigkeit in Körperhöhen/Sekunde)
+               // 2. Stunt-Gesamtschwerpunkt & oberster Scheitelpunkt (Top-Tracking)
+               // Wir bilden den Schwerpunkt aller beteiligten Personen im Stunt und nehmen den höchsten Punkt (oberste Schulter/Hüfte)
+               const avgCenterX = bodies.reduce((s, b) => s + (b.shoulder.x + b.hip.x) / 2, 0) / bodies.length;
+               const avgBaseAnkleX = bodies.reduce((s, b) => s + b.ankle.x, 0) / bodies.length;
+               const highestPointY = Math.min(...bodies.map(b => Math.min(b.shoulder.y, b.hip.y)));
+
+               // Sanfte Glättung gegen KI-Zittern
+               if (smoothedTopY === null) {
+                   smoothedTopY = highestPointY;
+                   smoothedCenterX = avgCenterX;
+                   baseAnchorX = avgBaseAnkleX;
+               } else {
+                   smoothedTopY = smoothedTopY * 0.55 + highestPointY * 0.45;
+                   smoothedCenterX = smoothedCenterX * 0.55 + avgCenterX * 0.45;
+                   baseAnchorX = baseAnchorX * 0.85 + avgBaseAnkleX * 0.15;
+               }
+
+               // 3. Vertikale Hubgeschwindigkeit (Drive-Tempo) in % der Bildhöhe pro Sekunde (%/s)
                const nowTime = video.currentTime;
-               if (!video.paused && prevFlyerHipY !== null && prevVideoTime !== null) {
-                   const dt = nowTime - prevVideoTime;
+               if (!video.paused && prevTopY !== null && prevTime !== null) {
+                   const dt = nowTime - prevTime;
                    if (dt > 0.005 && dt < 0.35) {
-                       const rawSpeedBH = ((prevFlyerHipY - f.hip.y) / f.bodyHeight) / dt;
-                       // Nur Aufwärts-Drive positiv glätten
-                       smoothedSpeed = smoothedSpeed * 0.55 + rawSpeedBH * 0.45;
-                       if (smoothedSpeed > peakDriveRecord.speed) {
-                           peakDriveRecord = { time: nowTime, speed: smoothedSpeed };
+                       const rawVel = ((prevTopY - smoothedTopY) * 100) / dt; // Positiv = geht nach oben
+                       smoothedVelocity = smoothedVelocity * 0.5 + rawVel * 0.5;
+
+                       if (smoothedVelocity > peakDriveRecord.speed) {
+                           peakDriveRecord = { time: nowTime, speed: smoothedVelocity };
+                       }
+
+                       // 4. Vollautomatische Dip -> Top Zeitmessung (ohne Klicken!)
+                       // Wenn Bewegung abwärts geht oder tiefster Punkt erreicht wird -> Dip-Start merken
+                       if (smoothedVelocity < -4) {
+                           if (smoothedTopY > lowestDipY) {
+                               lowestDipY = smoothedTopY;
+                               dipTime = nowTime;
+                               highestTopY = smoothedTopY;
+                               autoDurationSec = null;
+                           }
+                       } else if (smoothedVelocity > 8 && dipTime !== null) {
+                           // Aufwärts-Drive läuft -> höchsten Punkt (Top/Lockout) verfolgen
+                           if (smoothedTopY < highestTopY) {
+                               highestTopY = smoothedTopY;
+                               topTime = nowTime;
+                               autoDurationSec = topTime - dipTime;
+                           }
                        }
                    }
                }
-               prevFlyerHipY = f.hip.y;
-               prevVideoTime = nowTime;
+               prevTopY = smoothedTopY;
+               prevTime = nowTime;
 
-               // Bewegungsspur (Farbe zeigt Tempo: Blau/Grün = ruhiger Stand, Pink/Gelb = schneller Push!)
+               // 5. Lot-Abweichung des Stunts (Abweichung der Stunt-Achse vom Boden-Lot)
+               const lotShiftPct = (smoothedCenterX - baseAnchorX) * 100;
+               const absShift = Math.abs(lotShiftPct);
+               const isOffAxis = absShift > 7.5;
+               const isFastDrive = smoothedVelocity > 22;
+
+               // Bewegungsspur des obersten Stunt-Punkts (Pink = explosiver Drive, Grün = im Lot, Rot = aus dem Lot)
                if (!video.paused) {
-                   const isFastDrive = smoothedSpeed > 0.85;
+                   const trailColor = isOffAxis ? "#ef4444" : (isFastDrive ? "#ec4899" : "#38bdf8");
                    motionTrail.push({
-                       x: f.hip.x * canvas.width,
-                       y: f.hip.y * canvas.height,
-                       color: isFastDrive ? "#ec4899" : flyerColor,
-                       width: isFastDrive ? 5 : 3
+                       x: smoothedCenterX * canvas.width,
+                       y: smoothedTopY * canvas.height,
+                       color: trailColor,
+                       width: isFastDrive ? 5.5 : 3.5
                    });
-                   if (motionTrail.length > 70) motionTrail.shift();
+                   if (motionTrail.length > 75) motionTrail.shift();
                }
 
                if (showMotionTrail) drawMotionTrail();
 
-               // Senkrechte Lot-Linie durch Standfuß des Flyers
-               const ax = f.standAnkle.x * canvas.width;
-               const ay = f.standAnkle.y * canvas.height;
-               const sy = f.shoulder.y * canvas.height;
+               // Senkrechte Stunt-Lotlinie einzeichnen
+               const lotX = baseAnchorX * canvas.width;
+               const topX = smoothedCenterX * canvas.width;
+               const topY = smoothedTopY * canvas.height;
+
                ctx.beginPath();
                ctx.setLineDash([6, 4]);
-               ctx.moveTo(ax, ay + 10);
-               ctx.lineTo(ax, Math.max(15, sy - 45));
-               ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+               ctx.moveTo(lotX, canvas.height * 0.92);
+               ctx.lineTo(lotX, Math.max(20, topY - 25));
+               ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
                ctx.lineWidth = 2;
                ctx.stroke();
                ctx.setLineDash([]);
 
-               // Flyer-Hauptachse zeichnen
-               drawAxisLine(f.standAnkle, f.hip, f.shoulder, flyerColor, 5);
-
-               // Schwerpunkt-Abweichung horizontal markieren
-               const cx = com.x * canvas.width;
-               const cy = com.y * canvas.height;
+               // Aktueller Scheitelpunkt + Abweichungs-Balken
+               const pointColor = isOffAxis ? "#ef4444" : (isFastDrive ? "#ec4899" : "#38bdf8");
                ctx.beginPath();
-               ctx.moveTo(ax, cy);
-               ctx.lineTo(cx, cy);
-               ctx.strokeStyle = flyerColor;
+               ctx.moveTo(lotX, topY);
+               ctx.lineTo(topX, topY);
+               ctx.strokeStyle = pointColor;
                ctx.lineWidth = 4;
                ctx.stroke();
+
                ctx.beginPath();
-               ctx.arc(cx, cy, 6.5, 0, 2 * Math.PI);
-               ctx.fillStyle = flyerColor;
+               ctx.arc(topX, topY, 7, 0, 2 * Math.PI);
+               ctx.fillStyle = pointColor;
                ctx.fill();
                ctx.strokeStyle = "#ffffff";
                ctx.lineWidth = 2;
                ctx.stroke();
 
-               // HUD aktualisieren
-               const dir = signedLotPct > 1.5 ? "R" : (signedLotPct < -1.5 ? "L" : "");
-               hudAxis.textContent = absLotPct <= 6 ? "Im Lot ✅" : `${absLotPct.toFixed(0)}% ${dir}`;
-               hudAxis.style.color = flyerColor;
+               // HUD-Werte aktualisieren
+               const dir = lotShiftPct > 1.2 ? "R" : (lotShiftPct < -1.2 ? "L" : "");
+               hudLot.textContent = absShift <= 4.5 ? "Im Lot ✅" : `${absShift.toFixed(1)}% ${dir}`;
+               hudLot.style.color = isOffAxis ? "#ef4444" : (absShift > 4.5 ? "#f59e0b" : "#10b981");
 
-               hudBase.textContent = bases.length === 0 ? "--" : (maxBaseLeanDeg > 16 ? `Vorlage ${maxBaseLeanDeg.toFixed(0)}° ⚠️` : `Stabil ✅`);
-               hudBase.style.color = maxBaseLeanDeg > 16 ? "#f59e0b" : "#10b981";
+               const upVel = Math.max(0, smoothedVelocity);
+               hudSpeed.textContent = `${upVel.toFixed(0)} %/s`;
+               hudSpeed.style.color = isFastDrive ? "#ec4899" : (upVel > 8 ? "#38bdf8" : "#94a3b8");
 
-               const driveVal = Math.max(0, smoothedSpeed);
-               hudSpeed.textContent = `${driveVal.toFixed(2)} H/s`;
-               hudSpeed.style.color = driveVal > 1.1 ? "#ec4899" : (driveVal > 0.5 ? "#38bdf8" : "#94a3b8");
+               hudTiming.textContent = (autoDurationSec !== null && autoDurationSec > 0.08 && autoDurationSec < 3.0)
+                   ? `${autoDurationSec.toFixed(2)} s`
+                   : "--";
+               hudTiming.style.color = "#38bdf8";
 
                // Klare Coaching-Rückmeldung
-               if (isFlyerOut) {
+               if (isOffAxis) {
                    coachingBar.style.borderTopColor = "#ef4444";
                    coachingBar.style.backgroundColor = "rgba(127, 29, 29, 0.45)";
-                   liveFeedback.textContent = `🚨 Flyer-Achse ${absLotPct.toFixed(0)}% nach ${dir === "R" ? "rechts" : "links"} aus dem Lot!`;
-               } else if (bases.length > 0 && maxBaseLeanDeg > 16) {
-                   coachingBar.style.borderTopColor = "#f59e0b";
-                   coachingBar.style.backgroundColor = "rgba(120, 53, 15, 0.35)";
-                   liveFeedback.textContent = `⚠️ Base-Achse neigt sich (${maxBaseLeanDeg.toFixed(0)}°) – Schub geht nicht rein vertikal.`;
-               } else if (driveVal > 1.0) {
+                   liveFeedback.textContent = `🚨 Stunt-Achse driftet ${absShift.toFixed(1)}% nach ${dir === "R" ? "rechts" : "links"} aus dem Boden-Lot.`;
+               } else if (isFastDrive) {
                    coachingBar.style.borderTopColor = "#ec4899";
                    coachingBar.style.backgroundColor = "rgba(131, 24, 67, 0.35)";
-                   liveFeedback.textContent = `🚀 Explosiver Drive (${driveVal.toFixed(2)} H/s) – Achse bleibt sauber im Lot!`;
+                   liveFeedback.textContent = `🚀 Explosiver Drive (${upVel.toFixed(0)} %/s) – Spur steigt sauber im Lot nach oben!`;
                } else {
                    coachingBar.style.borderTopColor = "#10b981";
                    coachingBar.style.backgroundColor = "#0b1120";
-                   liveFeedback.textContent = `✅ Achsen im Lot. Nutze Dip → Push → Catch für die exakte Phasenzeit.`;
+                   liveFeedback.textContent = autoDurationSec
+                       ? `✅ Im Lot | Automatisch gemessene Dip→Top-Zeit: ${autoDurationSec.toFixed(2)} Sek.`
+                       : `✅ Stunt-Achse im Lot. Spiele ab für automatische Tempo- & Timing-Messung.`;
                }
            }
 
@@ -837,28 +810,7 @@
            ctx.restore();
        }
 
-       function smoothFlyerData(raw) {
-           if (!smoothedFlyer) {
-               smoothedFlyer = {
-                   standAnkle: { ...raw.standAnkle },
-                   hip: { ...raw.hip },
-                   shoulder: { ...raw.shoulder },
-                   bodyHeight: raw.bodyHeight
-               };
-               return smoothedFlyer;
-           }
-           const a = 0.6;
-           smoothedFlyer.standAnkle.x = smoothedFlyer.standAnkle.x * (1 - a) + raw.standAnkle.x * a;
-           smoothedFlyer.standAnkle.y = smoothedFlyer.standAnkle.y * (1 - a) + raw.standAnkle.y * a;
-           smoothedFlyer.hip.x = smoothedFlyer.hip.x * (1 - a) + raw.hip.x * a;
-           smoothedFlyer.hip.y = smoothedFlyer.hip.y * (1 - a) + raw.hip.y * a;
-           smoothedFlyer.shoulder.x = smoothedFlyer.shoulder.x * (1 - a) + raw.shoulder.x * a;
-           smoothedFlyer.shoulder.y = smoothedFlyer.shoulder.y * (1 - a) + raw.shoulder.y * a;
-           smoothedFlyer.bodyHeight = smoothedFlyer.bodyHeight * (1 - a) + raw.bodyHeight * a;
-           return smoothedFlyer;
-       }
-
-       function drawAxisLine(ankle, hip, shoulder, color, width) {
+       function drawBodyAxis(ankle, hip, shoulder, color) {
            const ax = ankle.x * canvas.width;
            const ay = ankle.y * canvas.height;
            const hx = hip.x * canvas.width;
@@ -871,14 +823,16 @@
            ctx.lineTo(hx, hy);
            ctx.lineTo(sx, sy);
            ctx.strokeStyle = color;
-           ctx.lineWidth = width;
+           ctx.globalAlpha = 0.85;
+           ctx.lineWidth = 3.5;
            ctx.lineCap = "round";
            ctx.lineJoin = "round";
            ctx.stroke();
+           ctx.globalAlpha = 1.0;
 
            [ {x: ax, y: ay}, {x: hx, y: hy}, {x: sx, y: sy} ].forEach(pt => {
                ctx.beginPath();
-               ctx.arc(pt.x, pt.y, width * 0.85, 0, 2 * Math.PI);
+               ctx.arc(pt.x, pt.y, 3.5, 0, 2 * Math.PI);
                ctx.fillStyle = "#ffffff";
                ctx.fill();
            });
@@ -893,7 +847,7 @@
                ctx.moveTo(prev.x, prev.y);
                ctx.lineTo(curr.x, curr.y);
                ctx.strokeStyle = curr.color;
-               ctx.globalAlpha = (i / motionTrail.length) * 0.9;
+               ctx.globalAlpha = (i / motionTrail.length) * 0.92;
                ctx.lineWidth = curr.width;
                ctx.lineCap = "round";
                ctx.stroke();
@@ -908,12 +862,20 @@
            return dy === 0 ? 90 : Math.atan(dx / dy) * (180 / Math.PI);
        }
 
-       // 7. Zeichenstift & Spur-Toggle
+       // 5. Buttons
        const btnTrail = document.getElementById('btn-trail');
        btnTrail.addEventListener('click', () => {
            showMotionTrail = !showMotionTrail;
-           btnTrail.textContent = showMotionTrail ? "✨ Hüft-Spur: An" : "✨ Hüft-Spur: Aus";
+           btnTrail.textContent = showMotionTrail ? "✨ Spur: An" : "✨ Spur: Aus";
            btnTrail.classList.toggle('active-toggle', showMotionTrail);
+           triggerAIAnalysis();
+       });
+
+       const btnAxes = document.getElementById('btn-axes');
+       btnAxes.addEventListener('click', () => {
+           showPersonAxes = !showPersonAxes;
+           btnAxes.textContent = showPersonAxes ? "📐 Achsen: An" : "📐 Achsen: Aus";
+           btnAxes.classList.toggle('active-toggle', showPersonAxes);
            triggerAIAnalysis();
        });
 
@@ -926,12 +888,9 @@
 
        document.getElementById('btn-clear').addEventListener('click', () => {
            customLines = [];
-           motionTrail = [];
-           tDip = null;
-           tPush = null;
-           tLock = null;
+           resetCycleMetrics();
            peakDriveRecord = { time: null, speed: 0 };
-           updateTimingUI();
+           hudTiming.textContent = "--";
            triggerAIAnalysis();
        });
 
@@ -975,8 +934,5 @@
            });
        }
    </script>
-   </body>
+</body>
 </html>
-   
-   
-   

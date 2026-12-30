@@ -4,7 +4,7 @@
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-   <title>CheerCoach V15 – Fehler-Detektiv & Auto-Scanner</title>
+   <title>CheerCoach V16 – Biomechanische Kette & Timing</title>
    <style>
        :root {
            --bg-dark: #090d16;
@@ -69,8 +69,8 @@
        .workspace {
            position: relative;
            width: 100%;
-           height: 48dvh;
-           min-height: 250px;
+           height: 46dvh;
+           min-height: 240px;
            display: flex;
            justify-content: center;
            align-items: center;
@@ -90,12 +90,11 @@
            object-fit: contain;
        }
 
-       /* Scan-Overlay beim Durchsuchen des Videos */
        .scan-overlay {
            display: none;
            position: absolute;
            inset: 0;
-           background: rgba(9, 13, 22, 0.85);
+           background: rgba(9, 13, 22, 0.88);
            -webkit-backdrop-filter: blur(4px);
            backdrop-filter: blur(4px);
            flex-direction: column;
@@ -151,7 +150,6 @@
            border-radius: 4px;
            display: none;
        }
-       /* Markierungspunkte für gefundene Auffälligkeiten auf der Zeitleiste */
        .timeline-markers {
            position: absolute;
            inset: 0;
@@ -168,6 +166,9 @@
            border: 1.5px solid #fff;
            border-radius: 3px;
        }
+       .marker-dot.cause {
+           background: #f59e0b;
+       }
        input[type="range"] {
            width: 100%;
            accent-color: var(--accent);
@@ -179,7 +180,7 @@
            font-size: 0.78rem;
            font-variant-numeric: tabular-nums;
            color: var(--text-muted);
-           min-width: 66px;
+           min-width: 68px;
            text-align: right;
        }
 
@@ -212,7 +213,7 @@
        button.active-tool { background: var(--warn-color); color: #000; font-weight: bold; }
        input[type="file"] { display: none; }
 
-       /* Ergebnis-Bereich: Fehler-Detektiv Trefferliste */
+       /* Biomechanisches Ketten-Dashboard */
        .findings-section {
            padding: 12px;
            flex: 1;
@@ -224,10 +225,36 @@
            display: flex;
            justify-content: space-between;
            align-items: center;
-           font-size: 0.8rem;
+           font-size: 0.78rem;
            color: var(--text-muted);
-           font-weight: 600;
+           font-weight: 700;
+           letter-spacing: 0.3px;
        }
+       .chain-overview {
+           display: grid;
+           grid-template-columns: repeat(3, 1fr);
+           gap: 6px;
+           margin-bottom: 2px;
+       }
+       .chain-pill {
+           background: var(--card-bg);
+           border: 1px solid #1e293b;
+           border-radius: 8px;
+           padding: 7px 6px;
+           text-align: center;
+       }
+       .chain-pill-label {
+           font-size: 0.65rem;
+           color: var(--text-muted);
+           text-transform: uppercase;
+       }
+       .chain-pill-val {
+           font-size: 0.84rem;
+           font-weight: 700;
+           margin-top: 2px;
+           font-variant-numeric: tabular-nums;
+       }
+
        .finding-card {
            background: var(--card-bg);
            border: 1px solid #1e293b;
@@ -235,36 +262,35 @@
            border-radius: 8px;
            padding: 10px 12px;
            cursor: pointer;
-           transition: background 0.15s;
        }
-       .finding-card:active {
-           background: #1e293b;
-       }
-       .finding-card.warn { border-left-color: var(--warn-color); }
+       .finding-card:active { background: #1e293b; }
+       .finding-card.cause-card { border-left-color: var(--warn-color); background: rgba(245, 158, 11, 0.06); }
        .finding-card.good { border-left-color: var(--ok-color); }
        .finding-top {
            display: flex;
            justify-content: space-between;
            align-items: center;
            margin-bottom: 4px;
+           gap: 6px;
        }
        .finding-title {
-           font-size: 0.86rem;
+           font-size: 0.85rem;
            font-weight: 700;
            color: #f8fafc;
        }
        .finding-time {
-           font-size: 0.75rem;
+           font-size: 0.74rem;
            font-weight: 700;
            background: rgba(236, 72, 153, 0.2);
            color: #f472b6;
            padding: 2px 7px;
            border-radius: 5px;
            font-variant-numeric: tabular-nums;
+           white-space: nowrap;
        }
        .finding-desc {
            font-size: 0.78rem;
-           line-height: 1.38;
+           line-height: 1.4;
            color: #cbd5e1;
        }
        .finding-hint {
@@ -277,7 +303,7 @@
 </head>
 <body>
    <header>
-       <h1>🎀 CheerCoach V15</h1>
+       <h1>🎀 CheerCoach V16</h1>
        <div class="badge" id="ai-status">⏳ Starte KI...</div>
    </header>
 
@@ -286,9 +312,9 @@
        <canvas id="output_canvas"></canvas>
 
        <div class="scan-overlay" id="scan-overlay">
-           <div style="font-weight:700; font-size:0.95rem;">🔍 Durchsuche Stunt nach Ursachen...</div>
+           <div style="font-weight:700; font-size:0.95rem;">⛓️ Analysiere biomechanische Kette...</div>
            <div class="progress-track"><div class="progress-fill" id="scan-progress"></div></div>
-           <div style="font-size:0.78rem; color:#94a3b8;" id="scan-status-text">Analysiere Bewegungsablauf (0%)</div>
+           <div style="font-size:0.78rem; color:#94a3b8;" id="scan-status-text">Messe Synchronität & Impuls (0%)</div>
        </div>
    </div>
 
@@ -305,7 +331,7 @@
        <div class="btn-group" style="margin-bottom: 8px;">
            <label class="file-label" for="video-upload">📁 Video</label>
            <input type="file" id="video-upload" accept="video/*">
-           <button class="scan-btn" id="btn-scan">🔍 Video nach Fehlern durchsuchen</button>
+           <button class="scan-btn" id="btn-scan">⛓️ Ketten- & Timing-Analyse starten</button>
        </div>
 
        <div class="btn-group">
@@ -320,20 +346,20 @@
        </div>
    </div>
 
-   <!-- Trefferliste des Fehler-Detektivs -->
    <div class="findings-section" id="findings-list">
        <div class="section-header">
-           <span>🕵️ FEHLER-DETEKTIV (URSACHEN-ANALYSE)</span>
-           <span id="scan-meta">--</span>
+           <span>⛓️ BIOMECHANISCHE KETTEN-ANALYSE</span>
+           <span id="scan-meta">Bereit</span>
        </div>
        <div class="finding-card good">
            <div class="finding-top">
-               <span class="finding-title">So funktioniert der Scanner</span>
+               <span class="finding-title">Ursache-Wirkungs-Scanner (Mehrkörper-Kette)</span>
            </div>
            <div class="finding-desc">
-               1. Lade oben ein Stunt-Video.<br>
-               2. Tippe auf <strong>„🔍 Video nach Fehlern durchsuchen“</strong>.<br>
-               3. Die App scannt den kompletten Clip durch und zeigt dir die <strong>Top 3 kritischen Momente</strong> (inklusive der Auslöser 0,3s vor einem Wackler). Tippe auf einen Treffer, um ihn sofort in 0,5x-Zeitlupe anzusehen.
+               Statt nur das Symptom oben zu zeigen, zerlegt V16 den Stunt in die <strong>kinematische Kette</strong>:<br>
+               1. <strong>Base-Synchronität:</strong> Dippen und pushen linke & rechte Base exakt zeitgleich?<br>
+               2. <strong>Impuls-Übergabe (Timing):</strong> Startet der Flyer-Absprung zu früh/zu spät zum Base-Push?<br>
+               3. <strong>Beschleunigung & Lot:</strong> Wo bricht die Kraftkurve ab und löst den späteren Wackler aus?
            </div>
        </div>
    </div>
@@ -370,8 +396,8 @@
        let isProcessingAI = false;
        let pendingSeekAnalyze = false;
        let desiredSeekTime = null;
-       let poseCache = new Map(); // key: Math.round(t * 15) -> poses
-       let scannedFrames = []; // Chronologische Auswertung nach Scan
+       let poseCache = new Map();
+       let chainData = [];
 
        let loopStart = null;
        let loopEnd = null;
@@ -421,13 +447,13 @@
            video.load();
 
            poseCache.clear();
-           scannedFrames = [];
+           chainData = [];
            customLines = [];
            loopStart = null;
            loopEnd = null;
            isLoopActive = false;
            timelineMarkers.innerHTML = "";
-           scanMeta.textContent = "Bereit zum Scan";
+           scanMeta.textContent = "Bereit";
            updateLoopUI();
 
            video.onloadedmetadata = async () => {
@@ -453,7 +479,7 @@
            };
        });
 
-       // 3. Vollautomatischer Video-Scanner (Fehler-Detektiv)
+       // 3. Biomechanischer Ketten-Scan
        document.getElementById('btn-scan').addEventListener('click', async () => {
            if (!video.src) {
                alert("Bitte lade zuerst ein Video hoch.");
@@ -470,35 +496,35 @@
            document.getElementById('btn-play').textContent = "⏯ Play";
            scanOverlay.style.display = "flex";
            scanProgress.style.width = "0%";
-           scannedFrames = [];
+           chainData = [];
            timelineMarkers.innerHTML = "";
 
            const duration = video.duration;
-           // Maximal 90 Messpunkte (ca. 12-15 FPS), damit der Scan auf dem iPhone in 4-8 Sek. fertig ist
-           const step = Math.max(0.065, duration / 90);
+           // Hohe zeitliche Auflösung (ca. 16-20 FPS, max 110 Frames) für saubere Geschwindigkeits- & Timing-Kurven
+           const step = Math.max(0.05, duration / 110);
            let currentT = 0.05;
 
-           while (currentT < duration - 0.05) {
+           while (currentT < duration - 0.04) {
                await seekPromise(currentT);
                const pct = Math.min(100, Math.round((currentT / duration) * 100));
                scanProgress.style.width = `${pct}%`;
-               scanStatusText.textContent = `Analysiere Frame bei ${currentT.toFixed(1)}s (${pct}%)`;
+               scanStatusText.textContent = `Messe kinematische Kette: ${currentT.toFixed(2)}s (${pct}%)`;
 
                aiCtx.drawImage(video, 0, 0, aiCanvas.width, aiCanvas.height);
                const result = poseLandmarker.detect(aiCanvas);
                const poses = result.landmarks || [];
-               const cacheKey = Math.round(currentT * 15);
+               const cacheKey = Math.round(currentT * 20);
                poseCache.set(cacheKey, poses);
 
                if (poses.length > 0) {
-                   scannedFrames.push(extractMetrics(currentT, poses));
+                   chainData.push(extractChainFrame(currentT, poses));
                }
                currentT += step;
            }
 
            isScanning = false;
            scanOverlay.style.display = "none";
-           analyzeScannedData();
+           evaluateKinematicChain();
        });
 
        function seekPromise(t) {
@@ -512,165 +538,305 @@
                };
                video.addEventListener('seeked', finish);
                video.currentTime = t;
-               // Fallback-Timeout für Safari, falls ein Frame schon im Speicher liegt
                setTimeout(finish, 180);
            });
        }
 
-       function extractMetrics(t, poses) {
-           const bodies = poses.map((lm) => {
+       // Extrahiert pro Frame getrennte Signale für obere Kette (Flyer/Top) und untere Kette (Bases Left/Right)
+       function extractChainFrame(t, poses) {
+           const persons = poses.map((lm) => {
                const shoulder = midpoint(lm[11], lm[12]);
                const hip = midpoint(lm[23], lm[24]);
+               const knee = midpoint(lm[25], lm[26]);
                const ankle = midpoint(lm[27], lm[28]);
                const leanDeg = calculateVerticalAngle(hip, shoulder);
-               const signedLean = Math.atan2(shoulder.x - ankle.x, ankle.y - shoulder.y) * (180 / Math.PI);
-               return { shoulder, hip, ankle, leanDeg, signedLean };
-           });
+               return { shoulder, hip, knee, ankle, leanDeg };
+           }).sort((a, b) => a.hip.y - b.hip.y);
 
-           // Stunt-Schwerpunkt & oberster Punkt
-           const centerX = bodies.reduce((s, b) => s + (b.shoulder.x + b.hip.x) / 2, 0) / bodies.length;
-           const baseX = bodies.reduce((s, b) => s + b.ankle.x, 0) / bodies.length;
-           const topY = Math.min(...bodies.map(b => Math.min(b.shoulder.y, b.hip.y)));
-           const avgLean = bodies.reduce((s, b) => s + b.leanDeg, 0) / bodies.length;
-           const signedDrift = (centerX - baseX) * 100; // in % der Bildbreite
+           // Oberstes Glied der Kette (Flyer / oberste Schulter-Hüft-Einheit)
+           const topUnit = persons[0];
+           const topY = (topUnit.shoulder.y + topUnit.hip.y) / 2;
+           const topX = (topUnit.shoulder.x + topUnit.hip.x) / 2;
 
-           return { t, centerX, baseX, topY, avgLean, signedDrift, count: bodies.length };
+           // Untere Glieder der Kette (Bases – sortiert von links nach rechts)
+           const lowerUnits = persons.slice(1).sort((a, b) => a.hip.x - b.hip.x);
+           let baseMeanHipY = topUnit.hip.y;
+           let baseLeftHipY = null;
+           let baseRightHipY = null;
+           let baseMaxLean = 0;
+
+           if (lowerUnits.length >= 1) {
+               baseMeanHipY = lowerUnits.reduce((s, p) => s + p.hip.y, 0) / lowerUnits.length;
+               baseMaxLean = Math.max(...lowerUnits.map(p => p.leanDeg));
+               if (lowerUnits.length >= 2) {
+                   baseLeftHipY = lowerUnits[0].hip.y;
+                   baseRightHipY = lowerUnits[lowerUnits.length - 1].hip.y;
+               }
+           }
+
+           return {
+               t,
+               count: persons.length,
+               topX,
+               topY,
+               topLean: topUnit.leanDeg,
+               baseMeanHipY,
+               baseLeftHipY,
+               baseRightHipY,
+               baseMaxLean
+           };
        }
 
-       // Auswertung aller gescannten Frames -> Top 3 Ursachen & Auffälligkeiten finden
-       function analyzeScannedData() {
-           if (scannedFrames.length < 5) {
+       // Kern-Logik: Kinematische Kette (Geschwindigkeitskurven, Phasenversatz & Auslöser-Rückverfolgung)
+       function evaluateKinematicChain() {
+           if (chainData.length < 8) {
                findingsList.innerHTML = `
-                   <div class="section-header"><span>🕵️ ERGEBNIS</span></div>
-                   <div class="finding-card warn">
-                       <div class="finding-title">Zu wenig Personen erkannt</div>
-                       <div class="finding-desc">Im Video konnten nicht genug klare Körperachsen erkannt werden (evtl. zu dunkel oder zu weit weg).</div>
+                   <div class="section-header"><span>⛓️ KETTEN-ANALYSE</span></div>
+                   <div class="finding-card">
+                       <div class="finding-title">Zu wenig Datenpunkte</div>
+                       <div class="finding-desc">Bitte wähle einen Clip, in dem das Stunt-Team komplett im Bild ist.</div>
                    </div>`;
                return;
            }
 
-           // Median-Bodenanker des gesamten Clips bestimmen (damit Hintergrundläufer weniger stören)
-           const sortedBaseX = [...scannedFrames].map(f => f.baseX).sort((a, b) => a - b);
-           const medianBaseX = sortedBaseX[Math.floor(sortedBaseX.length / 2)];
+           // 1. Signale leicht glätten und vertikale Geschwindigkeiten berechnen (Positiv = Aufwärts)
+           const series = [];
+           for (let i = 1; i < chainData.length - 1; i++) {
+               const p0 = chainData[i - 1];
+               const p1 = chainData[i];
+               const p2 = chainData[i + 1];
+               const dt = Math.max(0.04, p2.t - p0.t);
 
-           // Zeitliche Ableitungen berechnen (Plötzliche Richtungswechsel, Rucke, Tempo-Einbrüche)
-           const events = [];
-           for (let i = 1; i < scannedFrames.length - 1; i++) {
-               const prev = scannedFrames[i - 1];
-               const curr = scannedFrames[i];
-               const next = scannedFrames[i + 1];
-               const dt = Math.max(0.05, next.t - prev.t);
+               const velTop = ((p0.topY - p2.topY) * 100) / dt; // Geschwindigkeit oberes Kettenglied (%/s)
+               const velBase = ((p0.baseMeanHipY - p2.baseMeanHipY) * 100) / dt; // Geschwindigkeit Bases (%/s)
+               const latVelTop = ((p2.topX - p0.topX) * 100) / dt; // Seitliche Driftgeschwindigkeit (%/s)
 
-               const lotShiftPct = (curr.centerX - medianBaseX) * 100;
-               const absShift = Math.abs(lotShiftPct);
-               const lateralSpeed = Math.abs(next.centerX - prev.centerX) * 100 / dt; // Seitlicher Ruck (%/s)
-               const verticalVel = (prev.topY - next.topY) * 100 / dt; // Positiv = steigt, Negativ = sinkt
-
-               // 1. Plötzliches seitliches Wegziehen / Kippen (oft der eigentliche Auslöser!)
-               if (lateralSpeed > 14 && absShift > 4.5) {
-                   const dir = lotShiftPct >= 0 ? "rechts" : "links";
-                   events.push({
-                       type: "drift",
-                       severity: lateralSpeed + absShift * 1.5,
-                       time: curr.t,
-                       title: `Seitlicher Achsen-Ruck nach ${dir}`,
-                       desc: `Bei ${curr.t.toFixed(2)}s zieht der Stunt plötzlich nach ${dir} weg (${absShift.toFixed(1)}% aus dem Lot). Das ist häufig der Auslöser für einen Wackler 0,3s später.`
-                   });
+               // Asymmetrie zwischen linker und rechter Base (Höhendifferenz & Geschwindigkeitsdifferenz)
+               let baseAsymHeight = 0;
+               let baseAsymVel = 0;
+               if (p0.baseLeftHipY !== null && p0.baseRightHipY !== null && p2.baseLeftHipY !== null && p2.baseRightHipY !== null) {
+                   baseAsymHeight = Math.abs(p1.baseLeftHipY - p1.baseRightHipY) * 100;
+                   const velL = ((p0.baseLeftHipY - p2.baseLeftHipY) * 100) / dt;
+                   const velR = ((p0.baseRightHipY - p2.baseRightHipY) * 100) / dt;
+                   baseAsymVel = Math.abs(velL - velR);
                }
 
-               // 2. Starke Oberkörper-Vorlage / Einknicken der Achsen (z.B. im Dip oder Catch)
-               if (curr.avgLean > 18) {
-                   const phaseHint = verticalVel < -5 ? "während der Abwärtsbewegung (Dip/Drop)" : (verticalVel > 8 ? "beim Hochdrücken (Push)" : "in der Halte-/Übergangsphase");
-                   events.push({
-                       type: "lean",
-                       severity: curr.avgLean * 1.4,
-                       time: curr.t,
-                       title: `Starke Achsen-Neigung (${curr.avgLean.toFixed(0)}°)`,
-                       desc: `Bei ${curr.t.toFixed(2)}s neigen sich die Körperachsen ${phaseHint} deutlich aus der Senkrechten – Kraft geht verloren oder der Flyer kippt.`
-                   });
+               series.push({
+                   t: p1.t,
+                   topX: p1.topX,
+                   topY: p1.topY,
+                   topLean: p1.topLean,
+                   baseMaxLean: p1.baseMaxLean,
+                   velTop,
+                   velBase,
+                   latVelTop,
+                   baseAsymHeight,
+                   baseAsymVel
+               });
+           }
+
+           // 2. Wichtige ketten-biomechanische Kennzahlen ermitteln
+           // a) Wann starten die Bases ihren Dip-Umkehrpunkt (Push-Start) und wann erreicht der Stunt Peak-Speed?
+           let minDipTopY = -1;
+           let dipTurnTime = null;
+           let peakVelTop = 0;
+           let peakVelTime = null;
+           let maxBaseAsym = { time: null, score: 0, heightDiff: 0, velDiff: 0 };
+           let maxTimingLag = { time: null, score: 0, velBase: 0, velTop: 0 };
+           let maxPowerDrop = { time: null, score: 0, beforeVel: 0, afterVel: 0 };
+           let firstLatTrigger = null;
+
+           for (let i = 1; i < series.length - 1; i++) {
+               const prev = series[i - 1];
+               const curr = series[i];
+               const next = series[i + 1];
+
+               // Tiefster Dip-Umkehrpunkt (maximales Y vor einem deutlichen Aufwärts-Push)
+               if (curr.topY > minDipTopY && next.velTop > 10) {
+                   minDipTopY = curr.topY;
+                   dipTurnTime = curr.t;
                }
 
-               // 3. Abrupter Stopp / Einbruch im Aufwärts-Drive
-               if (i >= 2) {
-                   const prevVel = (scannedFrames[i - 2].topY - curr.topY) * 100 / Math.max(0.05, curr.t - scannedFrames[i - 2].t);
-                   if (prevVel > 18 && verticalVel < 3 && curr.topY > 0.25) {
-                       events.push({
-                           type: "stall",
-                           severity: (prevVel - verticalVel) * 1.2,
+               // Peak-Geschwindigkeit
+               if (curr.velTop > peakVelTop) {
+                   peakVelTop = curr.velTop;
+                   peakVelTime = curr.t;
+               }
+
+               // FEHLERQUELLE 1: Base-Asymmetrie (Links & Rechts arbeiten ungleichzeitig oder unterschiedlich tief)
+               const asymScore = curr.baseAsymHeight * 1.8 + curr.baseAsymVel * 0.6;
+               if (asymScore > maxBaseAsym.score && (curr.baseAsymHeight > 3.2 || curr.baseAsymVel > 12)) {
+                   maxBaseAsym = {
+                       time: curr.t,
+                       score: asymScore,
+                       heightDiff: curr.baseAsymHeight,
+                       velDiff: curr.baseAsymVel
+                   };
+               }
+
+               // FEHLERQUELLE 2: Timing-Versatz in der Kette (Bases pushen hoch, aber Flyer/Top zieht nicht mit – oder umgekehrt)
+               // Im optimalen Drive steigen Base-Geschwindigkeit und Top-Geschwindigkeit synchron an.
+               const velGap = Math.abs(curr.velBase - curr.velTop);
+               if (velGap > 14 && (curr.velBase > 10 || curr.velTop > 10) && velGap > maxTimingLag.score) {
+                   maxTimingLag = {
+                       time: curr.t,
+                       score: velGap,
+                       velBase: curr.velBase,
+                       velTop: curr.velTop
+                   };
+               }
+
+               // FEHLERQUELLE 3: Impuls-Abriss während der Steigphase (Geschwindigkeit bricht mitten im Push ein)
+               if (prev.velTop > 18 && curr.velTop < prev.velTop * 0.45 && curr.topY > 0.28) {
+                   const drop = prev.velTop - curr.velTop;
+                   if (drop > maxPowerDrop.score) {
+                       maxPowerDrop = {
                            time: curr.t,
-                           title: `Drive-Einbruch / Tempo-Verlust`,
-                           desc: `Bei ${curr.t.toFixed(2)}s bricht die Aufwärtsbewegung abrupt ab, bevor die volle Höhe erreicht ist (oft fehlender Nachdruck oder Griff-Wechsel).`
-                       });
+                           score: drop,
+                           beforeVel: prev.velTop,
+                           afterVel: curr.velTop
+                       };
                    }
                }
-           }
 
-           // Ähnliche Treffer innerhalb von 0,6 Sekunden zusammenfassen, damit wir echte verschiedene Momente bekommen
-           events.sort((a, b) => b.severity - a.severity);
-           const topFindings = [];
-           for (const ev of events) {
-               if (!topFindings.some(existing => Math.abs(existing.time - ev.time) < 0.65)) {
-                   topFindings.push(ev);
+               // FEHLERQUELLE 4: Erster seitlicher Impuls (der allererste Moment, in dem horizontale Geschwindigkeit entsteht)
+               if (!firstLatTrigger && Math.abs(curr.latVelTop) > 13 && curr.velTop > 5) {
+                   firstLatTrigger = {
+                       time: curr.t,
+                       dir: curr.latVelTop > 0 ? "rechts" : "links",
+                       latVel: Math.abs(curr.latVelTop)
+                   };
                }
-               if (topFindings.length >= 3) break;
            }
 
-           // Chronologisch sortieren, damit der Coach die Ursache zuerst sieht!
-           topFindings.sort((a, b) => a.time - b.time);
+           // 3. Ursachen-Kette chronologisch zusammenstellen
+           const diagnoses = [];
 
-           scanMeta.textContent = `${scannedFrames.length} Frames geprüft`;
+           if (maxBaseAsym.time !== null) {
+               diagnoses.push({
+                   role: "cause",
+                   time: maxBaseAsym.time,
+                   title: "Base-Asymmetrie (Links/Rechts ungleich)",
+                   desc: `Bei ${maxBaseAsym.time.toFixed(2)}s arbeiten linke und rechte Base nicht synchron (Hüft-Versatz ${maxBaseAsym.heightDiff.toFixed(1)}%, Tempo-Differenz ${maxBaseAsym.velDiff.toFixed(0)} %/s). Das kippt die Plattform schon beim Ansatz.`
+               });
+           }
+
+           if (maxTimingLag.time !== null) {
+               const whoFaster = maxTimingLag.velBase > maxTimingLag.velTop
+                   ? "Bases pushen los, bevor der Flyer Körperspannung / Mitnahme aufbaut"
+                   : "Flyer springt/zieht zu früh weg, bevor der Base-Push voll greift";
+               diagnoses.push({
+                   role: "cause",
+                   time: maxTimingLag.time,
+                   title: "Timing-Versatz in der Kette",
+                   desc: `Bei ${maxTimingLag.time.toFixed(2)}s laufen untere und obere Kette auseinander: ${whoFaster} (Tempo-Differenz ${maxTimingLag.score.toFixed(0)} %/s).`
+               });
+           }
+
+           if (firstLatTrigger !== null) {
+               diagnoses.push({
+                   role: "cause",
+                   time: firstLatTrigger.time,
+                   title: `Erster seitlicher Impuls nach ${firstLatTrigger.dir}`,
+                   desc: `Genau bei ${firstLatTrigger.time.toFixed(2)}s entsteht während der Aufwärtsbewegung erstmals ein Seitwärts-Schub (${firstLatTrigger.latVel.toFixed(0)} %/s nach ${firstLatTrigger.dir}) – hier entsteht der spätere Drift.`
+               });
+           }
+
+           if (maxPowerDrop.time !== null) {
+               diagnoses.push({
+                   role: "symptom",
+                   time: maxPowerDrop.time,
+                   title: "Impuls-Abriss im Drive",
+                   desc: `Bei ${maxPowerDrop.time.toFixed(2)}s fällt die Steiggeschwindigkeit abrupt von ${maxPowerDrop.beforeVel.toFixed(0)} auf ${maxPowerDrop.afterVel.toFixed(0)} %/s ab – der Stunt verliert vor dem Lockout den Schwung.`
+               });
+           }
+
+           // Nach Zeit sortieren (frühester Auslöser zuerst!) und ähnliche Zeitpunkte (< 0.45s) bereinigen
+           diagnoses.sort((a, b) => a.time - b.time);
+           const filtered = [];
+           for (const d of diagnoses) {
+               if (!filtered.some(x => Math.abs(x.time - d.time) < 0.45)) {
+                   filtered.push(d);
+               }
+               if (filtered.length >= 4) break;
+           }
+
+           // 4. Ketten-Kennzahlen oben einblenden
+           const dipToPeakStr = (dipTurnTime !== null && peakVelTime !== null && peakVelTime > dipTurnTime)
+               ? `${(peakVelTime - dipTurnTime).toFixed(2)} s`
+               : "--";
+
+           scanMeta.textContent = `${series.length} Ketten-Punkte`;
            timelineMarkers.innerHTML = "";
 
-           if (topFindings.length === 0) {
-               findingsList.innerHTML = `
-                   <div class="section-header"><span>🕵️ ERGEBNIS</span><span>${scannedFrames.length} Frames</span></div>
+           let html = `
+               <div class="section-header"><span>⛓️ BIOMECHANISCHE KETTEN-BILANZ</span><span>Tippen = 0,5x Loop</span></div>
+               <div class="chain-overview">
+                   <div class="chain-pill">
+                       <div class="chain-pill-label">Dip → Peak-Drive</div>
+                       <div class="chain-pill-val" style="color:#38bdf8;">${dipToPeakStr}</div>
+                   </div>
+                   <div class="chain-pill">
+                       <div class="chain-pill-label">Max. Drive-Tempo</div>
+                       <div class="chain-pill-val" style="color:#ec4899;">${peakVelTop.toFixed(0)} %/s</div>
+                   </div>
+                   <div class="chain-pill">
+                       <div class="chain-pill-label">Base-Synchronität</div>
+                       <div class="chain-pill-val" style="color:${maxBaseAsym.time ? '#f59e0b' : '#10b981'};">
+                           ${maxBaseAsym.time ? 'Asymmetrisch ⚠️' : 'Synchron ✅'}
+                       </div>
+                   </div>
+               </div>`;
+
+           if (filtered.length === 0) {
+               html += `
                    <div class="finding-card good">
                        <div class="finding-top">
-                           <span class="finding-title">✅ Keine groben Achsen- oder Tempo-Brüche gefunden</span>
+                           <span class="finding-title">✅ Harmonische Kraftübertragung in der Kette</span>
                        </div>
                        <div class="finding-desc">
-                           Der Bewegungsablauf war durchgehend ruhig und im Lot. Falls trotzdem ein Fehler passiert ist, liegt er vermutlich an Details wie Fußstellung, Griff-Timing oder Körperspannung, die eine 2D-Kamera nicht sieht.
+                           Bases und Flyer beschleunigen zeitgleich ohne seitlichen Anfangsimpuls oder Tempo-Abriss.
                        </div>
                    </div>`;
-               jumpToFinding(scannedFrames[0].t, false);
+               findingsList.innerHTML = html;
+               jumpToTime(series[0].t, false);
                return;
            }
 
-           let html = `<div class="section-header"><span>🕵️ TOP ${topFindings.length} AUFFÄLLIGKEITEN (URSACHE ZUERST)</span><span>Tippen = 0,5x Loop</span></div>`;
-           topFindings.forEach((item, idx) => {
+           filtered.forEach((item, idx) => {
                const pct = (item.time / video.duration) * 100;
-               timelineMarkers.innerHTML += `<div class="marker-dot" style="left:${pct}%;"></div>`;
+               const dotClass = item.role === "cause" ? "marker-dot cause" : "marker-dot";
+               timelineMarkers.innerHTML += `<div class="${dotClass}" style="left:${pct}%;"></div>`;
 
-               const cardClass = idx === 0 ? "" : "warn";
-               const tag = idx === 0 ? "1. Auslöser / Erste Abweichung" : `Moment #${idx + 1}`;
+               const cardClass = item.role === "cause" ? "cause-card" : "";
+               const label = idx === 0 ? "🎯 Wahrscheinlichster Auslöser" : `Ketten-Glied #${idx + 1}`;
                html += `
                    <div class="finding-card ${cardClass}" data-time="${item.time}">
                        <div class="finding-top">
-                           <span class="finding-title">${tag}: ${item.title}</span>
+                           <span class="finding-title">${label}: ${item.title}</span>
                            <span class="finding-time">${item.time.toFixed(2)}s</span>
                        </div>
                        <div class="finding-desc">${item.desc}</div>
-                       <div class="finding-hint">▶ Tippen, um ab ${(Math.max(0, item.time - 0.5)).toFixed(2)}s in Zeitlupe zu prüfen</div>
+                       <div class="finding-hint">▶ Tippen für 0,5x-Zeitlupe direkt am Auslöser (${Math.max(0, item.time - 0.45).toFixed(2)}s)</div>
                    </div>`;
            });
 
            findingsList.innerHTML = html;
 
-           // Klick-Handler für alle Trefferkarten
            document.querySelectorAll('.finding-card[data-time]').forEach(card => {
                card.addEventListener('click', () => {
                    const t = parseFloat(card.getAttribute('data-time'));
-                   jumpToFinding(t, true);
+                   jumpToTime(t, true);
                });
            });
 
-           // Direkt zum ersten (ursächlichen) Moment springen
-           jumpToFinding(topFindings[0].time, false);
+           // Direkt zum ersten Auslöser springen
+           jumpToTime(filtered[0].time, false);
        }
 
-       function jumpToFinding(targetTime, autoPlay) {
-           loopStart = Math.max(0, targetTime - 0.55);
-           loopEnd = Math.min(video.duration, targetTime + 0.65);
+       function jumpToTime(targetTime, autoPlay) {
+           loopStart = Math.max(0, targetTime - 0.5);
+           loopEnd = Math.min(video.duration, targetTime + 0.6);
            isLoopActive = true;
            updateLoopUI();
 
@@ -760,8 +926,8 @@
        document.getElementById('btn-loop-toggle').addEventListener('click', () => {
            if (!video.src) return;
            if (loopStart === null || loopEnd === null) {
-               loopStart = Math.max(0, video.currentTime - 0.7);
-               loopEnd = Math.min(video.duration, video.currentTime + 0.7);
+               loopStart = Math.max(0, video.currentTime - 0.6);
+               loopEnd = Math.min(video.duration, video.currentTime + 0.6);
            }
            isLoopActive = !isLoopActive;
            updateLoopUI();
@@ -805,10 +971,10 @@
            timeDisplay.textContent = `${mins}:${secs}`;
        }
 
-       // 5. Aktuelles Bild + Achsen + Gescannte Bewegungsspur zeichnen
+       // 5. Visualisierung der Kette & Achsen
        function renderCurrentFrame() {
            if (video.readyState < 2) return;
-           const cacheKey = Math.round(video.currentTime * 15);
+           const cacheKey = Math.round(video.currentTime * 20);
 
            if (poseCache.has(cacheKey)) {
                drawScene(poseCache.get(cacheKey));
@@ -849,44 +1015,66 @@
            ctx.clearRect(0, 0, canvas.width, canvas.height);
            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-           // Wenn schon gescannt wurde, die komplette Bewegungsspur bis zum aktuellen Zeitpunkt einzeichnen!
-           if (showMotionTrail && scannedFrames.length > 1) {
-               const visibleTrail = scannedFrames.filter(f => f.t <= video.currentTime + 0.05);
-               for (let i = 1; i < visibleTrail.length; i++) {
-                   const p1 = visibleTrail[i - 1];
-                   const p2 = visibleTrail[i];
-                   const isOut = Math.abs(p2.signedDrift) > 7 || p2.avgLean > 18;
+           // Bewegungsspur des oberen Kettenglieds einzeichnen
+           if (showMotionTrail && chainData.length > 1) {
+               const visible = chainData.filter(f => f.t <= video.currentTime + 0.05);
+               for (let i = 1; i < visible.length; i++) {
+                   const p1 = visible[i - 1];
+                   const p2 = visible[i];
                    ctx.beginPath();
-                   ctx.moveTo(p1.centerX * canvas.width, p1.topY * canvas.height);
-                   ctx.lineTo(p2.centerX * canvas.width, p2.topY * canvas.height);
-                   ctx.strokeStyle = isOut ? "#ef4444" : "#38bdf8";
-                   ctx.lineWidth = isOut ? 4.5 : 3;
+                   ctx.moveTo(p1.topX * canvas.width, p1.topY * canvas.height);
+                   ctx.lineTo(p2.topX * canvas.width, p2.topY * canvas.height);
+                   ctx.strokeStyle = "#38bdf8";
+                   ctx.lineWidth = 3.5;
                    ctx.lineCap = "round";
                    ctx.stroke();
                }
            }
 
            if (poses && poses.length > 0) {
-               poses.forEach((lm) => {
+               const bodies = poses.map((lm) => {
                    const shoulder = midpoint(lm[11], lm[12]);
                    const hip = midpoint(lm[23], lm[24]);
                    const ankle = midpoint(lm[27], lm[28]);
                    const leanDeg = calculateVerticalAngle(hip, shoulder);
-                   const color = leanDeg > 18 ? "#ef4444" : (leanDeg > 13 ? "#f59e0b" : "#10b981");
+                   return { shoulder, hip, ankle, leanDeg };
+               }).sort((a, b) => a.hip.y - b.hip.y);
 
-                   const ax = ankle.x * canvas.width;
-                   const ay = ankle.y * canvas.height;
-                   const hx = hip.x * canvas.width;
-                   const hy = hip.y * canvas.height;
-                   const sx = shoulder.x * canvas.width;
-                   const sy = shoulder.y * canvas.height;
+               // Verbindungslinie zwischen den Bases (zeigt Asymmetrie der Plattform!)
+               const bases = bodies.slice(1).sort((a, b) => a.hip.x - b.hip.x);
+               if (bases.length >= 2) {
+                   const leftB = bases[0];
+                   const rightB = bases[bases.length - 1];
+                   const tiltDeg = Math.abs(Math.atan2(rightB.shoulder.y - leftB.shoulder.y, rightB.shoulder.x - leftB.shoulder.x) * (180 / Math.PI));
+                   ctx.beginPath();
+                   ctx.moveTo(leftB.shoulder.x * canvas.width, leftB.shoulder.y * canvas.height);
+                   ctx.lineTo(rightB.shoulder.x * canvas.width, rightB.shoulder.y * canvas.height);
+                   ctx.strokeStyle = tiltDeg > 8 ? "#f59e0b" : "#10b981";
+                   ctx.setLineDash([5, 4]);
+                   ctx.lineWidth = 3;
+                   ctx.stroke();
+                   ctx.setLineDash([]);
+               }
+
+               // Einzelne Körperachsen
+               bodies.forEach((b, idx) => {
+                   const color = idx === 0
+                       ? (b.leanDeg > 16 ? "#ef4444" : "#38bdf8")
+                       : (b.leanDeg > 16 ? "#f59e0b" : "#10b981");
+
+                   const ax = b.ankle.x * canvas.width;
+                   const ay = b.ankle.y * canvas.height;
+                   const hx = b.hip.x * canvas.width;
+                   const hy = b.hip.y * canvas.height;
+                   const sx = b.shoulder.x * canvas.width;
+                   const sy = b.shoulder.y * canvas.height;
 
                    ctx.beginPath();
                    ctx.moveTo(ax, ay);
                    ctx.lineTo(hx, hy);
                    ctx.lineTo(sx, sy);
                    ctx.strokeStyle = color;
-                   ctx.lineWidth = 3.5;
+                   ctx.lineWidth = idx === 0 ? 4.5 : 3.5;
                    ctx.lineCap = "round";
                    ctx.lineJoin = "round";
                    ctx.stroke();
@@ -911,7 +1099,7 @@
            return dy === 0 ? 90 : Math.atan(dx / dy) * (180 / Math.PI);
        }
 
-       // 6. Zeichenstift & Spur-Button
+       // 6. Buttons
        const btnTrail = document.getElementById('btn-trail');
        btnTrail.addEventListener('click', () => {
            showMotionTrail = !showMotionTrail;

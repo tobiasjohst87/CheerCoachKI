@@ -3,13 +3,10 @@
 <head>
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-   <title>CheerCoach Pro V7 - Multi-Person & Auto-Stunt KI</title>
+   <title>CheerCoach Pro V8 - High-Speed Scrubbing & Lot-Analyse</title>
    
-   <!-- MediaPipe Tasks Vision (Modernes Multi-Person Pose Tracking) -->
    <script type="module">
        import { PoseLandmarker, FilesetResolver, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-
-       // Globale Referenzen für das Hauptskript bereitstellen
        window.MPVision = { PoseLandmarker, FilesetResolver, DrawingUtils };
        window.dispatchEvent(new Event('mp-ready'));
    </script>
@@ -46,7 +43,7 @@
 
        header {
            background-color: var(--panel-bg);
-           padding: 10px 16px;
+           padding: 8px 14px;
            display: flex;
            justify-content: space-between;
            align-items: center;
@@ -55,7 +52,7 @@
        }
 
        header h1 {
-           font-size: 1.15rem;
+           font-size: 1.1rem;
            display: flex;
            align-items: center;
            gap: 8px;
@@ -63,13 +60,13 @@
 
        .status-badges {
            display: flex;
-           gap: 8px;
+           gap: 6px;
            align-items: center;
        }
 
        .badge {
-           font-size: 0.78rem;
-           padding: 4px 10px;
+           font-size: 0.75rem;
+           padding: 3px 9px;
            border-radius: 12px;
            background: #334155;
            color: var(--warning);
@@ -87,6 +84,7 @@
            border: 1px solid rgba(236, 72, 153, 0.4);
        }
 
+       /* Hauptbereich: Video oben, Coaching-Leiste darunter (verdeckt nichts mehr!) */
        .workspace {
            position: relative;
            flex: 1;
@@ -107,26 +105,25 @@
            object-fit: contain;
        }
 
-       /* Dual-Role Telemetrie HUD */
+       /* Kompaktes HUD oben */
        .hud-container {
            position: absolute;
-           top: 10px;
-           left: 10px;
-           right: 10px;
+           top: 8px;
+           left: 8px;
+           right: 8px;
            display: flex;
            justify-content: space-between;
            pointer-events: none;
-           gap: 10px;
+           gap: 8px;
        }
 
        .hud-box {
-           background: rgba(15, 23, 42, 0.85);
-           backdrop-filter: blur(6px);
-           padding: 8px 12px;
+           background: rgba(15, 23, 42, 0.82);
+           backdrop-filter: blur(4px);
+           padding: 6px 10px;
            border-radius: 8px;
-           font-size: 0.76rem;
-           width: 240px;
-           box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+           font-size: 0.74rem;
+           width: 235px;
        }
 
        .hud-box.flyer { border-left: 3px solid var(--flyer-color); }
@@ -134,8 +131,8 @@
 
        .hud-title {
            font-weight: bold;
-           margin-bottom: 4px;
-           font-size: 0.82rem;
+           margin-bottom: 3px;
+           font-size: 0.78rem;
            display: flex;
            justify-content: space-between;
        }
@@ -152,30 +149,39 @@
        .hud-label { color: var(--text-muted); }
        .hud-val { font-weight: bold; font-variant-numeric: tabular-nums; }
 
-       /* Live Technik-Hinweis Banner */
-       .feedback-banner {
-           position: absolute;
-           bottom: 12px;
-           left: 50%;
-           transform: translateX(-50%);
-           background: rgba(15, 23, 42, 0.92);
-           border: 1px solid var(--accent);
-           color: #fff;
+       /* Feste Coaching-Ticker-Leiste UNTER dem Video (stabil & immer lesbar) */
+       .coaching-bar {
+           background: #0b1120;
+           border-top: 2px solid var(--base-color);
+           border-bottom: 1px solid #334155;
            padding: 8px 14px;
-           border-radius: 8px;
-           font-size: 0.82rem;
-           width: 92%;
-           max-width: 650px;
-           text-align: center;
-           pointer-events: none;
-           box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+           min-height: 54px;
+           display: flex;
+           align-items: center;
+           justify-content: space-between;
+           gap: 12px;
+           transition: border-color 0.2s, background-color 0.2s;
+       }
+
+       .coaching-text {
+           font-size: 0.85rem;
            line-height: 1.35;
+           color: #f8fafc;
+           flex: 1;
+       }
+
+       .coaching-lock-badge {
+           font-size: 0.72rem;
+           background: rgba(255,255,255,0.1);
+           padding: 3px 8px;
+           border-radius: 4px;
+           color: var(--text-muted);
+           white-space: nowrap;
        }
 
        .controls-container {
            background: var(--panel-bg);
-           padding: 10px 14px;
-           border-top: 1px solid #334155;
+           padding: 8px 14px;
        }
 
        .timeline-row {
@@ -188,15 +194,15 @@
        input[type="range"] {
            flex: 1;
            accent-color: var(--accent);
-           height: 6px;
+           height: 8px;
            cursor: pointer;
        }
 
        .time-display {
-           font-size: 0.75rem;
+           font-size: 0.78rem;
            font-variant-numeric: tabular-nums;
            color: var(--text-muted);
-           min-width: 75px;
+           min-width: 80px;
            text-align: right;
        }
 
@@ -225,7 +231,6 @@
            display: inline-flex;
            align-items: center;
            gap: 4px;
-           transition: background 0.15s;
        }
 
        button:hover, .file-label:hover { background: #475569; }
@@ -288,31 +293,31 @@
        .report-card h4 { margin-bottom: 4px; font-size: 0.95rem; }
 
        @media (max-width: 600px) {
-           .hud-box { width: 48%; padding: 6px 8px; font-size: 0.7rem; }
+           .hud-box { width: 48%; padding: 5px 7px; font-size: 0.68rem; }
        }
    </style>
 </head>
 <body>
 
    <header>
-       <h1>🎀 CheerCoach Pro V7</h1>
+       <h1>🎀 CheerCoach Pro V8</h1>
        <div class="status-badges">
            <div class="badge auto-stunt" id="stunt-badge">🔍 Auto-Erkennung</div>
-           <div class="badge" id="ai-status">⏳ Lade Multi-Pose KI...</div>
+           <div class="badge" id="ai-status">⏳ Lade KI...</div>
        </div>
    </header>
 
    <div class="workspace" id="workspace">
-       <video id="video" playsinline muted></video>
+       <video id="video" playsinline muted preload="auto"></video>
        <canvas id="output_canvas"></canvas>
 
-       <!-- Parallele Rollen-Telemetrie (Flyer & Bases gleichzeitig) -->
+       <!-- Parallele Rollen-Telemetrie -->
        <div class="hud-container">
            <div class="hud-box flyer">
                <div class="hud-title"><span>🦋 FLYER (Oben)</span> <span id="flyer-stance">--</span></div>
                <div class="hud-row"><span class="hud-label">Vertikal-Tempo:</span> <span class="hud-val" id="flyer-speed">0.00 m/s</span></div>
-               <div class="hud-row"><span class="hud-label">Achsen-Lot:</span> <span class="hud-val" id="flyer-axis">--</span></div>
-               <div class="hud-row"><span class="hud-label">Körperspannung:</span> <span class="hud-val" id="flyer-posture">--°</span></div>
+               <div class="hud-row"><span class="hud-label">Lot-Abweichung:</span> <span class="hud-val" id="flyer-axis">--</span></div>
+               <div class="hud-row"><span class="hud-label">Rumpf-Neigung:</span> <span class="hud-val" id="flyer-torso">--°</span></div>
            </div>
 
            <div class="hud-box base">
@@ -322,10 +327,14 @@
                <div class="hud-row"><span class="hud-label">Rumpf-Neigung:</span> <span class="hud-val" id="base-torso">--°</span></div>
            </div>
        </div>
+   </div>
 
-       <div class="feedback-banner" id="live-feedback">
-           📁 Lade ein Stunt-Video hoch. Die KI erkennt Flyer, Bases und Stunt-Typ automatisch und zeitlich parallel.
+   <!-- Feste, flackerfreie Coaching-Leiste unterhalb des Videos -->
+   <div class="coaching-bar" id="coaching-bar">
+       <div class="coaching-text" id="live-feedback">
+           📁 Lade ein Stunt-Video hoch. Das System analysiert Flyer & Bases parallel und flüssig.
        </div>
+       <div class="coaching-lock-badge" id="status-indicator">Bereit</div>
    </div>
 
    <div class="controls-container">
@@ -363,7 +372,6 @@
    </div>
 
    <script type="module">
-       // DOM Referenzen
        const video = document.getElementById('video');
        const canvas = document.getElementById('output_canvas');
        const ctx = canvas.getContext('2d');
@@ -372,19 +380,24 @@
        const scrubber = document.getElementById('scrubber');
        const timeDisplay = document.getElementById('time-display');
        const liveFeedback = document.getElementById('live-feedback');
+       const coachingBar = document.getElementById('coaching-bar');
+       const statusIndicator = document.getElementById('status-indicator');
 
        // HUD Referenzen
        const flyerStanceEl = document.getElementById('flyer-stance');
        const flyerSpeedEl = document.getElementById('flyer-speed');
        const flyerAxisEl = document.getElementById('flyer-axis');
-       const flyerPostureEl = document.getElementById('flyer-posture');
+       const flyerTorsoEl = document.getElementById('flyer-torso');
 
        const baseCountEl = document.getElementById('base-count');
        const baseSpeedEl = document.getElementById('base-speed');
        const baseKneeEl = document.getElementById('base-knee');
        const baseTorsoEl = document.getElementById('base-torso');
 
-       // Variablen
+       // Offscreen-Canvas für rasend schnelle KI-Inferenz (verhindert Stocken bei 4K-Handyvideos!)
+       const aiCanvas = document.createElement('canvas');
+       const aiCtx = aiCanvas.getContext('2d', { willReadFrequently: true });
+
        let poseLandmarker = null;
        let drawingUtils = null;
        const speeds = [0.2, 0.5, 0.75, 1.0];
@@ -394,7 +407,17 @@
        let customLines = [];
        let currentLine = null;
 
-       // Historie für parallele Geschwindigkeits- & Phasenmessung
+       // Performance & Anti-Lag Steuerung
+       let isProcessingAI = false;
+       let pendingSeekAnalyze = false;
+       let poseCache = new Map(); // Speichert KI-Ergebnisse pro Zeitstempel (0.04s Raster) für sofortiges Hin- und Herschieben!
+
+       // Anti-Flacker-Speicher für Hinweise (hält Warnungen mindestens 1.2s lesbar)
+       let lastAlertText = "";
+       let lastAlertColor = "#10b981";
+       let alertHoldUntil = 0;
+
+       // Historie für Geschwindigkeitsmessung
        let lastTime = null;
        let lastFlyerHipY = null;
        let lastBaseHipY = null;
@@ -412,7 +435,7 @@
            maxFlyerAxisDev: 0
        };
 
-       // 1. Multi-Person PoseLandmarker initialisieren (bis zu 5 Personen gleichzeitig!)
+       // 1. Multi-Person PoseLandmarker initialisieren
        async function initAI() {
            const { PoseLandmarker, FilesetResolver, DrawingUtils } = window.MPVision;
            const vision = await FilesetResolver.forVisionTasks(
@@ -424,22 +447,22 @@
                    modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
                    delegate: "GPU"
                },
-               runningMode: "IMAGE", // IMAGE-Modus erlaubt exaktes Frame-by-Frame Scrubbing vor & zurück!
+               runningMode: "IMAGE",
                numPoses: 5,
-               minPoseDetectionConfidence: 0.45,
-               minPosePresenceConfidence: 0.45,
-               minTrackingConfidence: 0.45
+               minPoseDetectionConfidence: 0.4,
+               minPosePresenceConfidence: 0.4,
+               minTrackingConfidence: 0.4
            });
 
            drawingUtils = new DrawingUtils(ctx);
-           aiStatus.textContent = "✅ Multi-Pose KI bereit";
+           aiStatus.textContent = "✅ KI Bereit";
            aiStatus.classList.add('ready');
        }
 
        if (window.MPVision) initAI();
        else window.addEventListener('mp-ready', initAI);
 
-       // 2. Video-Steuerung & Scrubbing
+       // 2. Video-Upload & flüssige Steuerung
        document.getElementById('video-upload').addEventListener('change', (e) => {
            const file = e.target.files[0];
            if (!file) return;
@@ -447,7 +470,8 @@
            video.src = URL.createObjectURL(file);
            video.playbackRate = speeds[speedIndex];
 
-           // Reset
+           // Reset aller Speicher & Caches
+           poseCache.clear();
            detectedStuntTypes.clear();
            flyerIssues.clear();
            baseIssues.clear();
@@ -456,14 +480,21 @@
            lastTime = null;
            lastFlyerHipY = null;
            lastBaseHipY = null;
+           alertHoldUntil = 0;
            stats = { maxFlyerSpeed: 0, maxBaseSpeed: 0, minBaseDipKnee: 180, maxBaseTorsoLean: 0, maxFlyerAxisDev: 0 };
 
            video.onloadedmetadata = () => {
                canvas.width = video.videoWidth;
                canvas.height = video.videoHeight;
+
+               // KI-Canvas auf max. 480px Breite skalieren -> 10x schneller bei 4K-Videos!
+               const scale = Math.min(1, 480 / video.videoWidth);
+               aiCanvas.width = Math.round(video.videoWidth * scale);
+               aiCanvas.height = Math.round(video.videoHeight * scale);
+
                scrubber.max = video.duration;
                video.currentTime = 0.05;
-               liveFeedback.textContent = "Video geladen. Nutze Play oder schiebe den Regler für die Einzelbild-Analyse.";
+               liveFeedback.textContent = "Video geladen. Nutze Play oder schiebe den Regler flüssig hin und her.";
            };
        });
 
@@ -499,87 +530,138 @@
            video.currentTime = Math.min(video.duration, video.currentTime + 0.033);
        });
 
+       // Flüssiges Scrubbing ohne Blockieren des Sliders!
        scrubber.addEventListener('input', () => {
            if (!video.src) return;
-           video.pause();
-           document.getElementById('btn-play').textContent = "⏯ Play";
-           video.currentTime = parseFloat(scrubber.value);
+           if (!video.paused) {
+               video.pause();
+               document.getElementById('btn-play').textContent = "⏯ Play";
+           }
+           const targetTime = parseFloat(scrubber.value);
+           updateTimeUI(targetTime);
+           // Nur neu seeken, wenn der Decoder gerade nicht überlastet ist
+           if (!video.seeking) {
+               video.currentTime = targetTime;
+           }
        });
 
-       // Garantiert Live-KI-Auswertung beim Hin- und Herschieben im Pause-Modus
        video.addEventListener('seeked', () => {
-           updateTimeUI();
-           analyzeCurrentFrame();
+           updateTimeUI(video.currentTime);
+           // Sofort das Videobild zeichnen, damit es beim Schieben niemals ruckelt!
+           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+           drawCustomLines();
+           triggerAIAnalysis();
        });
 
        function renderLoop() {
            if (!video.paused && !video.ended) {
-               updateTimeUI();
-               analyzeCurrentFrame();
+               updateTimeUI(video.currentTime);
+               triggerAIAnalysis();
                requestAnimationFrame(renderLoop);
            } else if (video.ended) {
                document.getElementById('btn-play').textContent = "⏯ Play";
            }
        }
 
-       function updateTimeUI() {
-           scrubber.value = video.currentTime;
-           const mins = Math.floor(video.currentTime / 60).toString().padStart(2, '0');
-           const secs = (video.currentTime % 60).toFixed(1).padStart(4, '0');
+       function updateTimeUI(t) {
+           scrubber.value = t;
+           const mins = Math.floor(t / 60).toString().padStart(2, '0');
+           const secs = (t % 60).toFixed(1).padStart(4, '0');
            timeDisplay.textContent = `${mins}:${secs}`;
        }
 
-       // 3. Kernlogik: Automatische Rollenzuweisung, Stunt-Erkennung & Parallele Analyse
-       function analyzeCurrentFrame() {
+       // Entkoppelte KI-Pipeline mit Frame-Cache (verhindert jegliches Einfrieren!)
+       function triggerAIAnalysis() {
            if (!poseLandmarker || video.readyState < 2) return;
 
+           const cacheKey = Math.round(video.currentTime * 25); // 25 fps Cache-Raster
+           if (poseCache.has(cacheKey)) {
+               renderAnalysisOverlay(poseCache.get(cacheKey));
+               statusIndicator.textContent = "⚡ Cache (Flüssig)";
+               return;
+           }
+
+           if (isProcessingAI) {
+               pendingSeekAnalyze = true;
+               return;
+           }
+
+           isProcessingAI = true;
+           statusIndicator.textContent = "🔄 Analysiere...";
+
+           // Kleines Bild für KI vorbereiten
+           aiCtx.drawImage(video, 0, 0, aiCanvas.width, aiCanvas.height);
+
+           requestAnimationFrame(() => {
+               try {
+                   const result = poseLandmarker.detect(aiCanvas);
+                   const poses = result.landmarks || [];
+                   poseCache.set(cacheKey, poses);
+                   renderAnalysisOverlay(poses);
+                   statusIndicator.textContent = "✅ Live";
+               } finally {
+                   isProcessingAI = false;
+                   if (pendingSeekAnalyze) {
+                       pendingSeekAnalyze = false;
+                       triggerAIAnalysis();
+                   }
+               }
+           });
+       }
+
+       // 3. Auswertung & Visualisierung (inkl. echtem Schwerpunkt-Lot!)
+       function renderAnalysisOverlay(poses) {
            ctx.save();
            ctx.clearRect(0, 0, canvas.width, canvas.height);
            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-           const result = poseLandmarker.detect(video);
-           const poses = result.landmarks || [];
-
-           if (poses.length > 0) {
-               // Personen nach vertikaler Position (Hüft-Y) sortieren: Kleinstes Y = höchste Position im Bild = Flyer
-               const analyzedPersons = poses.map((lm, idx) => {
+           if (poses && poses.length > 0) {
+               const analyzedPersons = poses.map((lm) => {
                    const shoulder = midpoint(lm[11], lm[12]);
                    const hip = midpoint(lm[23], lm[24]);
                    const knee = midpoint(lm[25], lm[26]);
                    const ankle = midpoint(lm[27], lm[28]);
-                   const ankleHeightDiff = Math.abs(lm[27].y - lm[28].y); // Unterschied Knöchelhöhe (One-Leg Check)
-                   const kneeAngle = calculateAngle(hip, knee, ankle);
+
+                   // Standfuß bestimmen (bei Einbein-Stunts wie Liberty/Stretch ist der tiefere Knöchel das Standbein!)
+                   const standAnkle = lm[27].y > lm[28].y ? lm[27] : lm[28];
+                   const ankleHeightDiff = Math.abs(lm[27].y - lm[28].y);
+
+                   // Körperschwerpunkt (Center of Mass) berechnen: gewichtetes Mittel aus Schultern (55%) und Hüfte (45%)
+                   const com = {
+                       x: shoulder.x * 0.55 + hip.x * 0.45,
+                       y: shoulder.y * 0.55 + hip.y * 0.45
+                   };
+
+                   // Knie-Winkel des Standbeins berechnen (verfälscht nicht mehr durch das angezogene Liberty-Bein!)
+                   const standKnee = lm[27].y > lm[28].y ? lm[25] : lm[26];
+                   const standHip = lm[27].y > lm[28].y ? lm[23] : lm[24];
+                   const kneeAngle = calculateAngle(standHip, standKnee, standAnkle);
                    const torsoLean = calculateVerticalAngle(hip, shoulder);
 
-                   return { lm, shoulder, hip, knee, ankle, ankleHeightDiff, kneeAngle, torsoLean };
+                   return { lm, shoulder, hip, knee, ankle, standAnkle, com, ankleHeightDiff, kneeAngle, torsoLean };
                }).sort((a, b) => a.hip.y - b.hip.y);
 
                let flyer = null;
                let bases = [];
 
-               // Rollen trennen: Wenn mehrere Personen erkannt werden und die oberste deutlich höher ist
-               if (analyzedPersons.length >= 2 && (analyzedPersons[1].hip.y - analyzedPersons[0].hip.y) > 0.08) {
+               // Rollen trennen
+               if (analyzedPersons.length >= 2 && (analyzedPersons[1].hip.y - analyzedPersons[0].hip.y) > 0.06) {
                    flyer = analyzedPersons[0];
                    bases = analyzedPersons.slice(1);
+               } else if (analyzedPersons.length >= 3) {
+                   const sortedByX = [...analyzedPersons].sort((a, b) => a.hip.x - b.hip.x);
+                   const midIdx = Math.floor(sortedByX.length / 2);
+                   flyer = sortedByX[midIdx];
+                   bases = sortedByX.filter((_, i) => i !== midIdx);
                } else {
-                   // Fallback auf Boden-Phase (Setup / Dip vor dem Abwurf): Alle stehen noch auf einer Höhe
-                   // Wir identifizieren den Flyer als die Person, die meist mittig zwischen den Bases steht
-                   if (analyzedPersons.length >= 3) {
-                       const sortedByX = [...analyzedPersons].sort((a, b) => a.hip.x - b.hip.x);
-                       const midIdx = Math.floor(sortedByX.length / 2);
-                       flyer = sortedByX[midIdx];
-                       bases = sortedByX.filter((_, i) => i !== midIdx);
-                   } else {
-                       bases = analyzedPersons;
-                   }
+                   bases = analyzedPersons;
                }
 
-               // Stunt-Typ automatisch klassifizieren (kein manuelles Umschalten nötig!)
+               // Stunt-Typ automatisch erkennen
                const detectedType = classifyStunt(flyer, bases);
                stuntBadge.textContent = `🤖 ${detectedType}`;
                detectedStuntTypes.add(detectedType);
 
-               // Zeitdifferenz für parallele Geschwindigkeitsberechnung
                const dt = (lastTime !== null) ? (video.currentTime - lastTime) : 0;
                const validDt = (Math.abs(dt) > 0.001 && Math.abs(dt) < 0.5);
 
@@ -590,7 +672,7 @@
 
                bases.forEach((b) => {
                    drawSkeleton(b.lm, '#10b981', 'BASE');
-                   drawAxis(b.ankle, b.hip, b.shoulder, '#10b981');
+                   drawPlumbLine(b.standAnkle, b.com, b.shoulder, '#10b981', false);
                    avgBaseKnee += b.kneeAngle;
                    avgBaseTorso += b.torsoLean;
                });
@@ -610,16 +692,19 @@
                    if (avgBaseTorso > stats.maxBaseTorsoLean) stats.maxBaseTorsoLean = avgBaseTorso;
                }
 
-               // --- B. FLYER ANALYSIEREN & ZEICHNEN ---
+               // --- B. FLYER ANALYSIEREN & ZEICHNEN (MIT VERSTÄRKTEM LOT-INDIKATOR) ---
                let flyerSpeed = 0;
                let flyerAxisDev = 0;
 
                if (flyer) {
                    drawSkeleton(flyer.lm, '#38bdf8', 'FLYER');
-                   drawAxis(flyer.ankle, flyer.hip, flyer.shoulder, '#38bdf8');
 
-                   // Schwerpunkt-Lot des Flyers (Schulter-Hüft-Knöchel-Linie)
-                   flyerAxisDev = Math.abs(flyer.shoulder.x - flyer.ankle.x);
+                   // Lot-Abweichung = horizontaler Abstand zwischen Schwerpunkt (CoM) und Stützpunkt (Standknöchel)
+                   flyerAxisDev = Math.abs(flyer.com.x - flyer.standAnkle.x);
+                   const isOutOfBalance = flyerAxisDev > 0.032 || flyer.torsoLean > 9;
+
+                   // Zeichnet ein deutliches Lot vom Standfuß senkrecht nach oben + Schwerpunkt-Fadenkreuz!
+                   drawPlumbLine(flyer.standAnkle, flyer.com, flyer.shoulder, isOutOfBalance ? '#ef4444' : '#38bdf8', true);
 
                    if (validDt && lastFlyerHipY !== null) {
                        flyerSpeed = ((lastFlyerHipY - flyer.hip.y) * 1.65) / dt;
@@ -639,19 +724,23 @@
                baseTorsoEl.textContent = bases.length ? `${avgBaseTorso.toFixed(0)}°` : '--°';
 
                if (flyer) {
-                   const isOneLeg = flyer.ankleHeightDiff > 0.06;
+                   const isOneLeg = flyer.ankleHeightDiff > 0.05;
                    flyerStanceEl.textContent = isOneLeg ? "One-Leg" : "Two-Leg / Air";
                    flyerSpeedEl.textContent = `${flyerSpeed >= 0 ? '+' : ''}${flyerSpeed.toFixed(2)} m/s`;
-                   flyerAxisEl.textContent = flyerAxisDev < 0.05 ? "Zentriert ✅" : "Abweichung ⚠️";
-                   flyerPostureEl.textContent = `${flyer.kneeAngle.toFixed(0)}°`;
+                   
+                   const devPercent = (flyerAxisDev * 100).toFixed(1);
+                   flyerAxisEl.textContent = flyerAxisDev <= 0.032 ? `Im Lot (${devPercent}%) ✅` : `Verloren (${devPercent}%) ❌`;
+                   flyerAxisEl.style.color = flyerAxisDev <= 0.032 ? "#10b981" : "#ef4444";
+                   flyerTorsoEl.textContent = `${flyer.torsoLean.toFixed(0)}°`;
                } else {
                    flyerStanceEl.textContent = "Warte...";
                    flyerSpeedEl.textContent = "0.00 m/s";
                    flyerAxisEl.textContent = "--";
-                   flyerPostureEl.textContent = "--°";
+                   flyerAxisEl.style.color = "#f8fafc";
+                   flyerTorsoEl.textContent = "--°";
                }
 
-               // --- D. PARALLELE FEHLERANALYSE & TECHNIK-COACHING ---
+               // --- D. COACHING-HINWEISE MIT ANTI-FLACKER-SPERRE ---
                evaluateParallelMechanics(flyer, bases, flyerSpeed, avgBaseSpeed, avgBaseKnee, avgBaseTorso, flyerAxisDev);
            }
 
@@ -659,19 +748,16 @@
            ctx.restore();
        }
 
-       // Automatische Stunt-Klassifikation ohne Nutzer-Eingabe
        function classifyStunt(flyer, bases) {
            if (!flyer && bases.length === 0) return "Suche Athleten...";
            if (!flyer) return "Setup / Bodenphase";
 
            const baseCount = bases.length;
-           const flyerElevated = bases.length > 0 && (bases[0].shoulder.y - flyer.ankle.y) > -0.05;
-           const inFreeFlight = bases.length > 0 && (bases[0].wrist && (bases[0].lm[15].y - flyer.ankle.y) > 0.08);
-           const isOneLeg = flyer.ankleHeightDiff > 0.065;
+           const flyerElevated = bases.length > 0 && (bases[0].shoulder.y - flyer.standAnkle.y) > -0.05;
+           const inFreeFlight = bases.length > 0 && (bases[0].lm[15].y - flyer.standAnkle.y) > 0.08;
+           const isOneLeg = flyer.ankleHeightDiff > 0.05;
 
-           if (inFreeFlight) {
-               return baseCount === 1 ? "Partner Toss / Rewind" : "Basket Toss / Release";
-           }
+           if (inFreeFlight) return baseCount === 1 ? "Partner Toss / Rewind" : "Basket Toss / Release";
            if (flyerElevated) {
                if (baseCount === 1) return isOneLeg ? "Partner One-Leg (Lib/Stretch)" : "Partner Extension / Cupie";
                return isOneLeg ? "Group One-Leg (Liberty/Stretch)" : "Group Two-Leg (Prep/Ext)";
@@ -679,112 +765,133 @@
            return baseCount === 1 ? "Partner Stunt (Load/Dip)" : "Group Stunt (Load/Dip)";
        }
 
-       // Zeitlich parallele Bewertung von Flyer & Bases
+       // Sensiblere Lot-Erkennung + stabile Anzeige ohne Flackern
        function evaluateParallelMechanics(flyer, bases, flyerSpeed, baseSpeed, baseKnee, baseTorso, flyerAxisDev) {
-           let feedback = [];
-           let alertLevel = "#10b981"; // Grün
+           let alerts = [];
+           let severity = 0; // 0 = grün, 1 = gelb, 2 = rot
 
-           // 1. Base-Technik prüfen
-           if (bases.length > 0) {
-               if (baseTorso > 14) {
-                   const msg = `Bases lehnen Oberkörper vor (${baseTorso.toFixed(0)}°) – Kraft geht nach vorne verloren.`;
-                   feedback.push(`⚠️ BASE: ${msg}`);
-                   baseIssues.add(msg);
-                   alertLevel = "#ef4444";
-               } else if (baseSpeed < -0.35 && baseKnee < 105) {
-                   const msg = `Base-Dip zu tief (${baseKnee.toFixed(0)}°) – kostet Explosivität beim Abwurf.`;
-                   feedback.push(`⚠️ BASE: ${msg}`);
-                   baseIssues.add(msg);
-                   alertLevel = "#f59e0b";
-               }
-           }
-
-           // 2. Flyer-Technik prüfen
+           // 1. Flyer Lot-Verlust (jetzt deutlich empfindlicher: > 3.2% Bildbreite oder > 9° Oberkörperneigung)
            if (flyer) {
-               if (flyerAxisDev > 0.055) {
-                   const msg = `Flyer-Schwerpunkt weicht vom Lot ab – Hüfte & Schultern über Standbein zentrieren.`;
-                   feedback.push(`⚠️ FLYER: ${msg}`);
+               if (flyerAxisDev > 0.032) {
+                   const dir = flyer.com.x > flyer.standAnkle.x ? "rechts" : "links";
+                   const msg = `FLYER VERLIERT DAS LOT nach ${dir} (Abweichung ${(flyerAxisDev * 100).toFixed(1)}%)! Hüfte sofort über den Standfuß ziehen.`;
+                   alerts.push(`🚨 ${msg}`);
                    flyerIssues.add(msg);
-                   if (alertLevel !== "#ef4444") alertLevel = "#f59e0b";
-               }
-               if (flyer.torsoLean > 12) {
-                   const msg = `Flyer-Oberkörper kippt (${flyer.torsoLean.toFixed(0)}°) – Core festziehen, Brust stolz.`;
-                   feedback.push(`⚠️ FLYER: ${msg}`);
+                   severity = 2;
+               } else if (flyer.torsoLean > 9) {
+                   const msg = `FLYER KIPPT IM OBERKÖRPER (${flyer.torsoLean.toFixed(0)}°)! Rippen schließen & Core festmachen.`;
+                   alerts.push(`⚠️ ${msg}`);
                    flyerIssues.add(msg);
-                   alertLevel = "#ef4444";
+                   severity = Math.max(severity, 1);
                }
            }
 
-           // 3. Zeitliche Synchronisation (Base vs. Flyer)
-           if (flyer && bases.length > 0) {
-               // Beispiel: Base schiebt bereits stark hoch, aber Flyer knickt noch ein (negative Speed-Differenz)
-               if (baseSpeed > 0.5 && flyerSpeed < 0.1) {
-                   const msg = `Timing-Mismatch: Bases starten Drive (+${baseSpeed.toFixed(1)} m/s), Flyer absorbiert Kraft statt mitzuspringen.`;
-                   feedback.push(`⏱️ SYNC: ${msg}`);
-                   syncIssues.add(msg);
-                   alertLevel = "#ef4444";
+           // 2. Base-Technik
+           if (bases.length > 0) {
+               if (baseTorso > 13) {
+                   const msg = `BASES LEHNEN VOR (${baseTorso.toFixed(0)}°) – Kraftvektor geht nach vorne statt senkrecht nach oben.`;
+                   alerts.push(`⚠️ ${msg}`);
+                   baseIssues.add(msg);
+                   severity = Math.max(severity, 2);
+               } else if (baseSpeed < -0.3 && baseKnee < 108) {
+                   const msg = `BASE-DIP ZU TIEF (${baseKnee.toFixed(0)}°) – kostet Explosivität beim Drive.`;
+                   alerts.push(`⚠️ ${msg}`);
+                   baseIssues.add(msg);
+                   severity = Math.max(severity, 1);
                }
            }
 
-           if (feedback.length === 0) {
-               liveFeedback.textContent = "✅ Parallele Achsen & Bewegungstempi von Flyer und Bases sind im Optimalbereich.";
-               liveFeedback.style.borderColor = "#10b981";
+           // 3. Synchronisation
+           if (flyer && bases.length > 0 && baseSpeed > 0.45 && flyerSpeed < 0.05) {
+               const msg = `TIMING-FEHLER: Bases drücken ab (+${baseSpeed.toFixed(1)} m/s), Flyer bleibt noch tief.`;
+               alerts.push(`⏱️ ${msg}`);
+               syncIssues.add(msg);
+               severity = Math.max(severity, 2);
+           }
+
+           const now = performance.now();
+
+           if (alerts.length > 0) {
+               const combinedText = alerts.join("   |   ");
+               const color = severity === 2 ? "#ef4444" : "#f59e0b";
+               lastAlertText = combinedText;
+               lastAlertColor = color;
+               // Wenn das Video läuft, Hinweis mindestens 1.5 Sekunden stehen lassen, damit man ihn lesen kann!
+               alertHoldUntil = video.paused ? 0 : now + 1500;
+
+               liveFeedback.textContent = combinedText;
+               coachingBar.style.borderTopColor = color;
+               coachingBar.style.backgroundColor = severity === 2 ? "rgba(127, 29, 29, 0.45)" : "rgba(120, 53, 15, 0.35)";
            } else {
-               liveFeedback.textContent = feedback.join(" | ");
-               liveFeedback.style.borderColor = alertLevel;
+               // Im Pause-Modus (beim Schieben) sofort aktualisieren; beim Abspielen erst nach Ablauf der Haltezeit
+               if (video.paused || now > alertHoldUntil) {
+                   liveFeedback.textContent = "✅ Im Lot: Schwerpunkt von Flyer und Bases liegt stabil über der Standfläche.";
+                   coachingBar.style.borderTopColor = "#10b981";
+                   coachingBar.style.backgroundColor = "#0b1120";
+               } else {
+                   liveFeedback.textContent = lastAlertText;
+                   coachingBar.style.borderTopColor = lastAlertColor;
+               }
            }
        }
 
-       // 4. Zeichenfunktionen für Skelett & Achsen
+       // 4. Visualisierung: Skelett & präzises Schwerpunkt-Lot
        function drawSkeleton(landmarks, color, label) {
            drawingUtils.drawConnectors(landmarks, window.MPVision.PoseLandmarker.POSE_CONNECTIONS, {
                color: color,
-               lineWidth: 3
+               lineWidth: 2.5
            });
            drawingUtils.drawLandmarks(landmarks, {
                color: '#ffffff',
                fillColor: color,
-               radius: 3
+               radius: 2.5
            });
 
-           // Rollen-Label über dem Kopf einblenden
            const nose = landmarks[0];
            if (nose) {
                ctx.fillStyle = color;
                ctx.font = "bold 13px sans-serif";
-               ctx.fillText(label, nose.x * canvas.width - 20, Math.max(20, nose.y * canvas.height - 25));
+               ctx.fillText(label, nose.x * canvas.width - 20, Math.max(20, nose.y * canvas.height - 22));
            }
        }
 
-       function drawAxis(ankle, hip, shoulder, color) {
-           const ax = ankle.x * canvas.width;
-           const ay = ankle.y * canvas.height;
-           const hx = hip.x * canvas.width;
-           const hy = hip.y * canvas.height;
-           const sx = shoulder.x * canvas.width;
-           const sy = shoulder.y * canvas.height;
+       function drawPlumbLine(standAnkle, com, shoulder, color, isFlyer) {
+           const ax = standAnkle.x * canvas.width;
+           const ay = standAnkle.y * canvas.height;
+           const cx = com.x * canvas.width;
+           const cy = com.y * canvas.height;
+           const topY = Math.max(10, (shoulder.y * canvas.height) - 70);
 
-           // Ideales Lot (gestrichelt)
+           // 1. Senkrechte Soll-Lot-Linie vom Standfuß nach oben (Weiß/Grün gestrichelt)
            ctx.beginPath();
-           ctx.setLineDash([5, 5]);
+           ctx.setLineDash([6, 4]);
            ctx.moveTo(ax, ay);
-           ctx.lineTo(ax, Math.max(0, sy - 60));
-           ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-           ctx.lineWidth = 2;
+           ctx.lineTo(ax, topY);
+           ctx.strokeStyle = isFlyer ? '#ffffff' : 'rgba(255, 255, 255, 0.45)';
+           ctx.lineWidth = isFlyer ? 2.5 : 1.5;
            ctx.stroke();
            ctx.setLineDash([]);
 
-           // Tatsächliche Körperachse
-           ctx.beginPath();
-           ctx.moveTo(ax, ay);
-           ctx.lineTo(hx, hy);
-           ctx.lineTo(sx, sy);
-           ctx.strokeStyle = color;
-           ctx.lineWidth = 3;
-           ctx.stroke();
+           if (isFlyer) {
+               // 2. Horizontale Abweichungs-Brücke zwischen Soll-Lot (Standfuß) und Ist-Schwerpunkt (CoM)
+               ctx.beginPath();
+               ctx.moveTo(ax, cy);
+               ctx.lineTo(cx, cy);
+               ctx.strokeStyle = color;
+               ctx.lineWidth = 4;
+               ctx.stroke();
+
+               // 3. Schwerpunkt-Punkt (CoM) als deutlicher Kreis
+               ctx.beginPath();
+               ctx.arc(cx, cy, 7, 0, 2 * Math.PI);
+               ctx.fillStyle = color;
+               ctx.fill();
+               ctx.strokeStyle = '#ffffff';
+               ctx.lineWidth = 2;
+               ctx.stroke();
+           }
        }
 
-       // Geometrie-Helfer
        function midpoint(p1, p2) {
            return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
        }
@@ -803,7 +910,7 @@
            return Math.atan(dx / dy) * (180 / Math.PI);
        }
 
-       // 5. Trainer-Stift (Freihand-Linien)
+       // 5. Trainer-Stift
        const btnDraw = document.getElementById('btn-draw');
        btnDraw.addEventListener('click', () => {
            isDrawingMode = !isDrawingMode;
@@ -812,7 +919,7 @@
 
        document.getElementById('btn-clear-draw').addEventListener('click', () => {
            customLines = [];
-           analyzeCurrentFrame();
+           triggerAIAnalysis();
        });
 
        canvas.addEventListener('pointerdown', (e) => {
@@ -825,7 +932,7 @@
        canvas.addEventListener('pointermove', (e) => {
            if (!isDrawingMode || !isDrawing) return;
            currentLine.end = getCanvasCoords(e);
-           analyzeCurrentFrame();
+           triggerAIAnalysis();
        });
 
        canvas.addEventListener('pointerup', () => {
@@ -855,7 +962,7 @@
            });
        }
 
-       // 6. Abschlussbericht (Getrennt nach Flyer, Bases & Synchronisation)
+       // 6. Abschlussbericht
        const modal = document.getElementById('report-modal');
        document.getElementById('btn-report').addEventListener('click', () => {
            video.pause();
@@ -876,9 +983,9 @@
                </div>
 
                <div class="report-card flyer-card">
-                   <h4>🦋 Flyer-Analyse (Oben)</h4>
-                   <p><strong>Max. Aufwärts-Tempo:</strong> ${stats.maxFlyerSpeed.toFixed(2)} m/s</p>
-                   <div style="margin-top:6px;">${renderList(flyerIssues, "Saubere Schwerpunktachse und Körperspannung.")}</div>
+                   <h4>🦋 Flyer-Analyse (Lot & Körperspannung)</h4>
+                   <p><strong>Max. Aufwärts-Tempo:</strong> ${stats.maxFlyerSpeed.toFixed(2)} m/s | <strong>Max. Lot-Abweichung:</strong> ${(stats.maxFlyerAxisDev * 100).toFixed(1)}%</p>
+                   <div style="margin-top:6px;">${renderList(flyerIssues, "Saubere Schwerpunktachse im Lot über dem Standbein.")}</div>
                </div>
 
                <div class="report-card good">
@@ -897,7 +1004,7 @@
 
        document.getElementById('close-modal').addEventListener('click', () => {
            modal.style.display = 'none';
-       });
+                 });
    </script>
 </body>
 </html>

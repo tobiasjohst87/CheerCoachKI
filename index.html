@@ -4,13 +4,15 @@
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-   <title>CheerCoach V14 – Achsen, Auto-Timing & Tempo</title>
+   <title>CheerCoach V15 – Fehler-Detektiv & Auto-Scanner</title>
    <style>
        :root {
            --bg-dark: #090d16;
            --panel-bg: #131b2e;
+           --card-bg: #0f172a;
            --accent: #ec4899;
            --accent-hover: #db2777;
+           --flyer-color: #38bdf8;
            --ok-color: #10b981;
            --warn-color: #f59e0b;
            --danger: #ef4444;
@@ -67,8 +69,8 @@
        .workspace {
            position: relative;
            width: 100%;
-           height: 58dvh;
-           min-height: 300px;
+           height: 48dvh;
+           min-height: 250px;
            display: flex;
            justify-content: center;
            align-items: center;
@@ -88,74 +90,56 @@
            object-fit: contain;
        }
 
-       .hud-pill {
+       /* Scan-Overlay beim Durchsuchen des Videos */
+       .scan-overlay {
+           display: none;
            position: absolute;
-           top: 8px;
-           left: 8px;
-           right: 8px;
-           display: flex;
-           justify-content: space-between;
-           gap: 6px;
-           pointer-events: none;
-       }
-       .metric-card {
+           inset: 0;
            background: rgba(9, 13, 22, 0.85);
-           -webkit-backdrop-filter: blur(6px);
-           backdrop-filter: blur(6px);
-           border: 1px solid rgba(255,255,255,0.1);
-           border-radius: 8px;
-           padding: 6px 8px;
-           flex: 1;
+           -webkit-backdrop-filter: blur(4px);
+           backdrop-filter: blur(4px);
+           flex-direction: column;
+           justify-content: center;
+           align-items: center;
+           padding: 20px;
+           z-index: 20;
            text-align: center;
        }
-       .metric-label {
-           font-size: 0.64rem;
-           color: var(--text-muted);
-           text-transform: uppercase;
-           letter-spacing: 0.4px;
+       .progress-track {
+           width: 80%;
+           max-width: 300px;
+           height: 10px;
+           background: #1e293b;
+           border-radius: 99px;
+           overflow: hidden;
+           margin: 12px 0 8px 0;
+           border: 1px solid #334155;
        }
-       .metric-val {
-           font-size: 0.86rem;
-           font-weight: 700;
-           margin-top: 2px;
-           font-variant-numeric: tabular-nums;
-       }
-
-       .coaching-bar {
-           background: #0b1120;
-           border-top: 2px solid var(--ok-color);
-           border-bottom: 1px solid #1e293b;
-           padding: 8px 12px;
-           min-height: 44px;
-           display: flex;
-           align-items: center;
-       }
-       .coaching-text {
-           font-size: 0.82rem;
-           line-height: 1.35;
-           color: #f8fafc;
-           width: 100%;
+       .progress-fill {
+           width: 0%;
+           height: 100%;
+           background: linear-gradient(90deg, #38bdf8, #ec4899);
+           transition: width 0.1s linear;
        }
 
        .controls-container {
            background: var(--panel-bg);
-           padding: 10px 12px 24px 12px;
-           flex: 1;
+           padding: 10px 12px;
+           border-bottom: 1px solid #1e293b;
        }
        .timeline-wrapper {
            position: relative;
            display: flex;
            align-items: center;
            gap: 10px;
-           margin-bottom: 12px;
-           padding: 4px 0;
+           margin-bottom: 10px;
        }
        .slider-box {
            position: relative;
            flex: 1;
            display: flex;
            align-items: center;
-           height: 32px;
+           height: 30px;
        }
        .loop-highlight {
            position: absolute;
@@ -166,6 +150,23 @@
            pointer-events: none;
            border-radius: 4px;
            display: none;
+       }
+       /* Markierungspunkte für gefundene Auffälligkeiten auf der Zeitleiste */
+       .timeline-markers {
+           position: absolute;
+           inset: 0;
+           pointer-events: none;
+           z-index: 1;
+       }
+       .marker-dot {
+           position: absolute;
+           top: 50%;
+           transform: translate(-50%, -50%);
+           width: 10px;
+           height: 16px;
+           background: #ef4444;
+           border: 1.5px solid #fff;
+           border-radius: 3px;
        }
        input[type="range"] {
            width: 100%;
@@ -178,15 +179,10 @@
            font-size: 0.78rem;
            font-variant-numeric: tabular-nums;
            color: var(--text-muted);
-           min-width: 72px;
+           min-width: 66px;
            text-align: right;
        }
 
-       .btn-row {
-           display: flex;
-           flex-direction: column;
-           gap: 8px;
-       }
        .btn-group {
            display: flex;
            gap: 6px;
@@ -197,9 +193,9 @@
            background: #1e293b;
            color: white;
            border: 1px solid #334155;
-           padding: 9px 11px;
+           padding: 8px 10px;
            border-radius: 8px;
-           font-size: 0.8rem;
+           font-size: 0.78rem;
            cursor: pointer;
            display: inline-flex;
            align-items: center;
@@ -210,15 +206,78 @@
        }
        button:active, .file-label:active { transform: scale(0.97); }
        button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+       button.scan-btn { background: linear-gradient(135deg, #2563eb, #db2777); border: none; font-weight: 700; flex: 1; }
        button.active-toggle { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #38bdf8; font-weight: 600; }
        button.active-loop { background: rgba(236, 72, 153, 0.25); border-color: var(--accent); color: #f472b6; font-weight: 700; }
        button.active-tool { background: var(--warn-color); color: #000; font-weight: bold; }
        input[type="file"] { display: none; }
+
+       /* Ergebnis-Bereich: Fehler-Detektiv Trefferliste */
+       .findings-section {
+           padding: 12px;
+           flex: 1;
+           display: flex;
+           flex-direction: column;
+           gap: 8px;
+       }
+       .section-header {
+           display: flex;
+           justify-content: space-between;
+           align-items: center;
+           font-size: 0.8rem;
+           color: var(--text-muted);
+           font-weight: 600;
+       }
+       .finding-card {
+           background: var(--card-bg);
+           border: 1px solid #1e293b;
+           border-left: 4px solid var(--danger);
+           border-radius: 8px;
+           padding: 10px 12px;
+           cursor: pointer;
+           transition: background 0.15s;
+       }
+       .finding-card:active {
+           background: #1e293b;
+       }
+       .finding-card.warn { border-left-color: var(--warn-color); }
+       .finding-card.good { border-left-color: var(--ok-color); }
+       .finding-top {
+           display: flex;
+           justify-content: space-between;
+           align-items: center;
+           margin-bottom: 4px;
+       }
+       .finding-title {
+           font-size: 0.86rem;
+           font-weight: 700;
+           color: #f8fafc;
+       }
+       .finding-time {
+           font-size: 0.75rem;
+           font-weight: 700;
+           background: rgba(236, 72, 153, 0.2);
+           color: #f472b6;
+           padding: 2px 7px;
+           border-radius: 5px;
+           font-variant-numeric: tabular-nums;
+       }
+       .finding-desc {
+           font-size: 0.78rem;
+           line-height: 1.38;
+           color: #cbd5e1;
+       }
+       .finding-hint {
+           font-size: 0.72rem;
+           color: #38bdf8;
+           margin-top: 5px;
+           font-weight: 600;
+       }
    </style>
 </head>
 <body>
    <header>
-       <h1>🎀 CheerCoach V14</h1>
+       <h1>🎀 CheerCoach V15</h1>
        <div class="badge" id="ai-status">⏳ Starte KI...</div>
    </header>
 
@@ -226,77 +285,73 @@
        <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
        <canvas id="output_canvas"></canvas>
 
-       <div class="hud-pill">
-           <div class="metric-card">
-               <div class="metric-label">Stunt-Lot</div>
-               <div class="metric-val" id="hud-lot">--</div>
-           </div>
-           <div class="metric-card">
-               <div class="metric-label">Drive-Tempo</div>
-               <div class="metric-val" id="hud-speed">--</div>
-           </div>
-           <div class="metric-card">
-               <div class="metric-label">Dip → Top</div>
-               <div class="metric-val" id="hud-timing">--</div>
-           </div>
-       </div>
-   </div>
-
-   <div class="coaching-bar" id="coaching-bar">
-       <div class="coaching-text" id="live-feedback">
-           📁 Video laden – erkennt automatisch Stunt-Lot, Drive-Tempo und Dip-zu-Top-Zeit ohne Rollen-Raten.
+       <div class="scan-overlay" id="scan-overlay">
+           <div style="font-weight:700; font-size:0.95rem;">🔍 Durchsuche Stunt nach Ursachen...</div>
+           <div class="progress-track"><div class="progress-fill" id="scan-progress"></div></div>
+           <div style="font-size:0.78rem; color:#94a3b8;" id="scan-status-text">Analysiere Bewegungsablauf (0%)</div>
        </div>
    </div>
 
    <div class="controls-container">
        <div class="timeline-wrapper">
            <div class="slider-box">
+               <div class="timeline-markers" id="timeline-markers"></div>
                <div class="loop-highlight" id="loop-highlight"></div>
                <input type="range" id="scrubber" value="0" min="0" max="100" step="0.01">
            </div>
-           <div class="time-display" id="time-display">00:00.00</div>
+           <div class="time-display" id="time-display">00:00.0</div>
        </div>
 
-       <div class="btn-row">
-           <div class="btn-group">
-               <label class="file-label" for="video-upload">📁 Video</label>
-               <input type="file" id="video-upload" accept="video/*">
-               <button id="btn-prev" title="1 Frame zurück">◀</button>
-               <button class="primary" id="btn-play">⏯ Play</button>
-               <button id="btn-next" title="1 Frame vor">▶</button>
-               <button id="btn-speed">0.5x</button>
-           </div>
+       <div class="btn-group" style="margin-bottom: 8px;">
+           <label class="file-label" for="video-upload">📁 Video</label>
+           <input type="file" id="video-upload" accept="video/*">
+           <button class="scan-btn" id="btn-scan">🔍 Video nach Fehlern durchsuchen</button>
+       </div>
 
-           <div class="btn-group">
-               <button id="btn-loop-a">[A Start</button>
-               <button id="btn-loop-b">B] Ende</button>
-               <button id="btn-loop-toggle">🔁 Loop: Aus</button>
-               <button id="btn-jump-peak">🚀 Peak-Drive</button>
-           </div>
+       <div class="btn-group">
+           <button id="btn-prev" title="1 Frame zurück">◀</button>
+           <button class="primary" id="btn-play">⏯ Play</button>
+           <button id="btn-next" title="1 Frame vor">▶</button>
+           <button id="btn-speed">0.5x</button>
+           <button id="btn-loop-toggle">🔁 Loop: Aus</button>
+           <button id="btn-trail" class="active-toggle">✨ Spur</button>
+           <button id="btn-draw">✏ Stift</button>
+           <button id="btn-clear">🗑️</button>
+       </div>
+   </div>
 
-           <div class="btn-group">
-               <button id="btn-trail" class="active-toggle">✨ Spur: An</button>
-               <button id="btn-axes" class="active-toggle">📐 Achsen: An</button>
-               <button id="btn-draw">✏ Stift</button>
-               <button id="btn-clear">🗑️ Reset</button>
+   <!-- Trefferliste des Fehler-Detektivs -->
+   <div class="findings-section" id="findings-list">
+       <div class="section-header">
+           <span>🕵️ FEHLER-DETEKTIV (URSACHEN-ANALYSE)</span>
+           <span id="scan-meta">--</span>
+       </div>
+       <div class="finding-card good">
+           <div class="finding-top">
+               <span class="finding-title">So funktioniert der Scanner</span>
+           </div>
+           <div class="finding-desc">
+               1. Lade oben ein Stunt-Video.<br>
+               2. Tippe auf <strong>„🔍 Video nach Fehlern durchsuchen“</strong>.<br>
+               3. Die App scannt den kompletten Clip durch und zeigt dir die <strong>Top 3 kritischen Momente</strong> (inklusive der Auslöser 0,3s vor einem Wackler). Tippe auf einen Treffer, um ihn sofort in 0,5x-Zeitlupe anzusehen.
            </div>
        </div>
    </div>
 
    <script type="module">
        const aiStatus = document.getElementById('ai-status');
-       const liveFeedback = document.getElementById('live-feedback');
-       const coachingBar = document.getElementById('coaching-bar');
        const video = document.getElementById('video');
        const canvas = document.getElementById('output_canvas');
        const ctx = canvas.getContext('2d');
        const scrubber = document.getElementById('scrubber');
        const loopHighlight = document.getElementById('loop-highlight');
+       const timelineMarkers = document.getElementById('timeline-markers');
        const timeDisplay = document.getElementById('time-display');
-
-       const hudLot = document.getElementById('hud-lot');
-       const hudSpeed = document.getElementById('hud-speed');
-       const hudTiming = document.getElementById('hud-timing');
+       const scanOverlay = document.getElementById('scan-overlay');
+       const scanProgress = document.getElementById('scan-progress');
+       const scanStatusText = document.getElementById('scan-status-text');
+       const findingsList = document.getElementById('findings-list');
+       const scanMeta = document.getElementById('scan-meta');
 
        const aiCanvas = document.createElement('canvas');
        const aiCtx = aiCanvas.getContext('2d', { willReadFrequently: true });
@@ -306,42 +361,25 @@
        let speedIndex = 1;
 
        let showMotionTrail = true;
-       let showPersonAxes = true;
        let isDrawingMode = false;
        let isDrawing = false;
        let customLines = [];
        let currentLine = null;
 
-       // Stunt-Cluster Tracking (kein Rollen-Raten!)
-       let smoothedTopY = null;
-       let smoothedCenterX = null;
-       let baseAnchorX = null; // Boden-Lot des Stunts
-       let prevTopY = null;
-       let prevTime = null;
-       let smoothedVelocity = 0; // Positiv = Aufwärtsbewegung
-       let motionTrail = []; // [{x, y, color, width}]
+       let isScanning = false;
+       let isProcessingAI = false;
+       let pendingSeekAnalyze = false;
+       let desiredSeekTime = null;
+       let poseCache = new Map(); // key: Math.round(t * 15) -> poses
+       let scannedFrames = []; // Chronologische Auswertung nach Scan
 
-       // Automatische Dip -> Top Timing-Erkennung
-       let lowestDipY = 0; // Im Bild ist unten = größeres Y
-       let dipTime = null;
-       let highestTopY = 1; // Im Bild ist oben = kleineres Y
-       let topTime = null;
-       let autoDurationSec = null;
-       let peakDriveRecord = { time: null, speed: 0 };
-
-       // A-B Loop
        let loopStart = null;
        let loopEnd = null;
        let isLoopActive = false;
 
-       let isProcessingAI = false;
-       let pendingSeekAnalyze = false;
-       let desiredSeekTime = null;
-       let poseCache = new Map();
-
        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-       // 1. KI-Initialisierung
+       // 1. KI Initialisierung
        async function initAI() {
            try {
                aiStatus.textContent = "⏳ Lade KI...";
@@ -358,7 +396,7 @@
                        delegate: isIOS ? "CPU" : "GPU"
                    },
                    runningMode: "IMAGE",
-                   numPoses: 6,
+                   numPoses: 5,
                    minPoseDetectionConfidence: 0.4,
                    minPosePresenceConfidence: 0.4,
                    minTrackingConfidence: 0.4
@@ -366,11 +404,10 @@
 
                aiStatus.textContent = "✅ KI Bereit";
                aiStatus.classList.add('ready');
-               if (video.src && video.readyState >= 2) triggerAIAnalysis();
+               if (video.src && video.readyState >= 2) renderCurrentFrame();
            } catch (_) {
                aiStatus.textContent = "❌ KI Fehler";
                aiStatus.classList.add('error');
-               liveFeedback.textContent = "⚠️ KI konnte nicht geladen werden. Video-Player & Stift funktionieren trotzdem.";
            }
        }
        initAI();
@@ -380,16 +417,23 @@
            const file = e.target.files[0];
            if (!file) return;
 
-           liveFeedback.textContent = "⏳ Video wird geladen...";
            video.src = URL.createObjectURL(file);
            video.load();
 
-           resetAll();
+           poseCache.clear();
+           scannedFrames = [];
+           customLines = [];
+           loopStart = null;
+           loopEnd = null;
+           isLoopActive = false;
+           timelineMarkers.innerHTML = "";
+           scanMeta.textContent = "Bereit zum Scan";
+           updateLoopUI();
 
            video.onloadedmetadata = async () => {
                canvas.width = video.videoWidth || 720;
                canvas.height = video.videoHeight || 1280;
-               const scale = Math.min(1, 384 / canvas.width);
+               const scale = Math.min(1, 320 / canvas.width);
                aiCanvas.width = Math.round(canvas.width * scale);
                aiCanvas.height = Math.round(canvas.height * scale);
 
@@ -406,46 +450,249 @@
                } catch (_) {
                    video.currentTime = 0.05;
                }
-               liveFeedback.textContent = "✅ Bereit! Drücke Play – Achse, Drive-Tempo und Dip→Top-Zeit laufen vollautomatisch.";
            };
        });
 
-       function resetAll() {
-           poseCache.clear();
-           customLines = [];
-           resetTrackingState();
-           motionTrail = [];
-           lowestDipY = 0;
-           dipTime = null;
-           highestTopY = 1;
-           topTime = null;
-           autoDurationSec = null;
-           peakDriveRecord = { time: null, speed: 0 };
-           loopStart = null;
-           loopEnd = null;
-           isLoopActive = false;
-           hudLot.textContent = "--";
-           hudSpeed.textContent = "--";
-           hudTiming.textContent = "--";
+       // 3. Vollautomatischer Video-Scanner (Fehler-Detektiv)
+       document.getElementById('btn-scan').addEventListener('click', async () => {
+           if (!video.src) {
+               alert("Bitte lade zuerst ein Video hoch.");
+               return;
+           }
+           if (!poseLandmarker) {
+               alert("Die KI lädt noch – bitte einen kurzen Moment warten.");
+               return;
+           }
+           if (isScanning) return;
+
+           isScanning = true;
+           video.pause();
+           document.getElementById('btn-play').textContent = "⏯ Play";
+           scanOverlay.style.display = "flex";
+           scanProgress.style.width = "0%";
+           scannedFrames = [];
+           timelineMarkers.innerHTML = "";
+
+           const duration = video.duration;
+           // Maximal 90 Messpunkte (ca. 12-15 FPS), damit der Scan auf dem iPhone in 4-8 Sek. fertig ist
+           const step = Math.max(0.065, duration / 90);
+           let currentT = 0.05;
+
+           while (currentT < duration - 0.05) {
+               await seekPromise(currentT);
+               const pct = Math.min(100, Math.round((currentT / duration) * 100));
+               scanProgress.style.width = `${pct}%`;
+               scanStatusText.textContent = `Analysiere Frame bei ${currentT.toFixed(1)}s (${pct}%)`;
+
+               aiCtx.drawImage(video, 0, 0, aiCanvas.width, aiCanvas.height);
+               const result = poseLandmarker.detect(aiCanvas);
+               const poses = result.landmarks || [];
+               const cacheKey = Math.round(currentT * 15);
+               poseCache.set(cacheKey, poses);
+
+               if (poses.length > 0) {
+                   scannedFrames.push(extractMetrics(currentT, poses));
+               }
+               currentT += step;
+           }
+
+           isScanning = false;
+           scanOverlay.style.display = "none";
+           analyzeScannedData();
+       });
+
+       function seekPromise(t) {
+           return new Promise((resolve) => {
+               let done = false;
+               const finish = () => {
+                   if (done) return;
+                   done = true;
+                   video.removeEventListener('seeked', finish);
+                   resolve();
+               };
+               video.addEventListener('seeked', finish);
+               video.currentTime = t;
+               // Fallback-Timeout für Safari, falls ein Frame schon im Speicher liegt
+               setTimeout(finish, 180);
+           });
+       }
+
+       function extractMetrics(t, poses) {
+           const bodies = poses.map((lm) => {
+               const shoulder = midpoint(lm[11], lm[12]);
+               const hip = midpoint(lm[23], lm[24]);
+               const ankle = midpoint(lm[27], lm[28]);
+               const leanDeg = calculateVerticalAngle(hip, shoulder);
+               const signedLean = Math.atan2(shoulder.x - ankle.x, ankle.y - shoulder.y) * (180 / Math.PI);
+               return { shoulder, hip, ankle, leanDeg, signedLean };
+           });
+
+           // Stunt-Schwerpunkt & oberster Punkt
+           const centerX = bodies.reduce((s, b) => s + (b.shoulder.x + b.hip.x) / 2, 0) / bodies.length;
+           const baseX = bodies.reduce((s, b) => s + b.ankle.x, 0) / bodies.length;
+           const topY = Math.min(...bodies.map(b => Math.min(b.shoulder.y, b.hip.y)));
+           const avgLean = bodies.reduce((s, b) => s + b.leanDeg, 0) / bodies.length;
+           const signedDrift = (centerX - baseX) * 100; // in % der Bildbreite
+
+           return { t, centerX, baseX, topY, avgLean, signedDrift, count: bodies.length };
+       }
+
+       // Auswertung aller gescannten Frames -> Top 3 Ursachen & Auffälligkeiten finden
+       function analyzeScannedData() {
+           if (scannedFrames.length < 5) {
+               findingsList.innerHTML = `
+                   <div class="section-header"><span>🕵️ ERGEBNIS</span></div>
+                   <div class="finding-card warn">
+                       <div class="finding-title">Zu wenig Personen erkannt</div>
+                       <div class="finding-desc">Im Video konnten nicht genug klare Körperachsen erkannt werden (evtl. zu dunkel oder zu weit weg).</div>
+                   </div>`;
+               return;
+           }
+
+           // Median-Bodenanker des gesamten Clips bestimmen (damit Hintergrundläufer weniger stören)
+           const sortedBaseX = [...scannedFrames].map(f => f.baseX).sort((a, b) => a - b);
+           const medianBaseX = sortedBaseX[Math.floor(sortedBaseX.length / 2)];
+
+           // Zeitliche Ableitungen berechnen (Plötzliche Richtungswechsel, Rucke, Tempo-Einbrüche)
+           const events = [];
+           for (let i = 1; i < scannedFrames.length - 1; i++) {
+               const prev = scannedFrames[i - 1];
+               const curr = scannedFrames[i];
+               const next = scannedFrames[i + 1];
+               const dt = Math.max(0.05, next.t - prev.t);
+
+               const lotShiftPct = (curr.centerX - medianBaseX) * 100;
+               const absShift = Math.abs(lotShiftPct);
+               const lateralSpeed = Math.abs(next.centerX - prev.centerX) * 100 / dt; // Seitlicher Ruck (%/s)
+               const verticalVel = (prev.topY - next.topY) * 100 / dt; // Positiv = steigt, Negativ = sinkt
+
+               // 1. Plötzliches seitliches Wegziehen / Kippen (oft der eigentliche Auslöser!)
+               if (lateralSpeed > 14 && absShift > 4.5) {
+                   const dir = lotShiftPct >= 0 ? "rechts" : "links";
+                   events.push({
+                       type: "drift",
+                       severity: lateralSpeed + absShift * 1.5,
+                       time: curr.t,
+                       title: `Seitlicher Achsen-Ruck nach ${dir}`,
+                       desc: `Bei ${curr.t.toFixed(2)}s zieht der Stunt plötzlich nach ${dir} weg (${absShift.toFixed(1)}% aus dem Lot). Das ist häufig der Auslöser für einen Wackler 0,3s später.`
+                   });
+               }
+
+               // 2. Starke Oberkörper-Vorlage / Einknicken der Achsen (z.B. im Dip oder Catch)
+               if (curr.avgLean > 18) {
+                   const phaseHint = verticalVel < -5 ? "während der Abwärtsbewegung (Dip/Drop)" : (verticalVel > 8 ? "beim Hochdrücken (Push)" : "in der Halte-/Übergangsphase");
+                   events.push({
+                       type: "lean",
+                       severity: curr.avgLean * 1.4,
+                       time: curr.t,
+                       title: `Starke Achsen-Neigung (${curr.avgLean.toFixed(0)}°)`,
+                       desc: `Bei ${curr.t.toFixed(2)}s neigen sich die Körperachsen ${phaseHint} deutlich aus der Senkrechten – Kraft geht verloren oder der Flyer kippt.`
+                   });
+               }
+
+               // 3. Abrupter Stopp / Einbruch im Aufwärts-Drive
+               if (i >= 2) {
+                   const prevVel = (scannedFrames[i - 2].topY - curr.topY) * 100 / Math.max(0.05, curr.t - scannedFrames[i - 2].t);
+                   if (prevVel > 18 && verticalVel < 3 && curr.topY > 0.25) {
+                       events.push({
+                           type: "stall",
+                           severity: (prevVel - verticalVel) * 1.2,
+                           time: curr.t,
+                           title: `Drive-Einbruch / Tempo-Verlust`,
+                           desc: `Bei ${curr.t.toFixed(2)}s bricht die Aufwärtsbewegung abrupt ab, bevor die volle Höhe erreicht ist (oft fehlender Nachdruck oder Griff-Wechsel).`
+                       });
+                   }
+               }
+           }
+
+           // Ähnliche Treffer innerhalb von 0,6 Sekunden zusammenfassen, damit wir echte verschiedene Momente bekommen
+           events.sort((a, b) => b.severity - a.severity);
+           const topFindings = [];
+           for (const ev of events) {
+               if (!topFindings.some(existing => Math.abs(existing.time - ev.time) < 0.65)) {
+                   topFindings.push(ev);
+               }
+               if (topFindings.length >= 3) break;
+           }
+
+           // Chronologisch sortieren, damit der Coach die Ursache zuerst sieht!
+           topFindings.sort((a, b) => a.time - b.time);
+
+           scanMeta.textContent = `${scannedFrames.length} Frames geprüft`;
+           timelineMarkers.innerHTML = "";
+
+           if (topFindings.length === 0) {
+               findingsList.innerHTML = `
+                   <div class="section-header"><span>🕵️ ERGEBNIS</span><span>${scannedFrames.length} Frames</span></div>
+                   <div class="finding-card good">
+                       <div class="finding-top">
+                           <span class="finding-title">✅ Keine groben Achsen- oder Tempo-Brüche gefunden</span>
+                       </div>
+                       <div class="finding-desc">
+                           Der Bewegungsablauf war durchgehend ruhig und im Lot. Falls trotzdem ein Fehler passiert ist, liegt er vermutlich an Details wie Fußstellung, Griff-Timing oder Körperspannung, die eine 2D-Kamera nicht sieht.
+                       </div>
+                   </div>`;
+               jumpToFinding(scannedFrames[0].t, false);
+               return;
+           }
+
+           let html = `<div class="section-header"><span>🕵️ TOP ${topFindings.length} AUFFÄLLIGKEITEN (URSACHE ZUERST)</span><span>Tippen = 0,5x Loop</span></div>`;
+           topFindings.forEach((item, idx) => {
+               const pct = (item.time / video.duration) * 100;
+               timelineMarkers.innerHTML += `<div class="marker-dot" style="left:${pct}%;"></div>`;
+
+               const cardClass = idx === 0 ? "" : "warn";
+               const tag = idx === 0 ? "1. Auslöser / Erste Abweichung" : `Moment #${idx + 1}`;
+               html += `
+                   <div class="finding-card ${cardClass}" data-time="${item.time}">
+                       <div class="finding-top">
+                           <span class="finding-title">${tag}: ${item.title}</span>
+                           <span class="finding-time">${item.time.toFixed(2)}s</span>
+                       </div>
+                       <div class="finding-desc">${item.desc}</div>
+                       <div class="finding-hint">▶ Tippen, um ab ${(Math.max(0, item.time - 0.5)).toFixed(2)}s in Zeitlupe zu prüfen</div>
+                   </div>`;
+           });
+
+           findingsList.innerHTML = html;
+
+           // Klick-Handler für alle Trefferkarten
+           document.querySelectorAll('.finding-card[data-time]').forEach(card => {
+               card.addEventListener('click', () => {
+                   const t = parseFloat(card.getAttribute('data-time'));
+                   jumpToFinding(t, true);
+               });
+           });
+
+           // Direkt zum ersten (ursächlichen) Moment springen
+           jumpToFinding(topFindings[0].time, false);
+       }
+
+       function jumpToFinding(targetTime, autoPlay) {
+           loopStart = Math.max(0, targetTime - 0.55);
+           loopEnd = Math.min(video.duration, targetTime + 0.65);
+           isLoopActive = true;
            updateLoopUI();
+
+           video.currentTime = loopStart;
+           video.playbackRate = 0.5;
+           speedIndex = 1;
+           document.getElementById('btn-speed').textContent = "0.5x";
+
+           if (autoPlay) {
+               video.play();
+               document.getElementById('btn-play').textContent = "⏸ Pause";
+               renderLoop();
+           }
        }
 
-       function resetTrackingState() {
-           smoothedTopY = null;
-           smoothedCenterX = null;
-           prevTopY = null;
-           prevTime = null;
-           smoothedVelocity = 0;
-       }
-
-       // 3. Wiedergabe & Zeitleiste
+       // 4. Wiedergabe & Zeitleiste
        document.getElementById('btn-play').addEventListener('click', async () => {
            if (!video.src) return;
            if (video.paused) {
                if (isLoopActive && loopStart !== null && loopEnd !== null) {
                    if (video.currentTime < loopStart || video.currentTime >= loopEnd) {
                        video.currentTime = loopStart;
-                       resetCycleMetrics();
                    }
                }
                video.playbackRate = speeds[speedIndex];
@@ -458,16 +705,6 @@
            }
        });
 
-       function resetCycleMetrics() {
-           resetTrackingState();
-           motionTrail = [];
-           lowestDipY = 0;
-           dipTime = null;
-           highestTopY = 1;
-           topTime = null;
-           autoDurationSec = null;
-       }
-
        document.getElementById('btn-speed').addEventListener('click', (e) => {
            speedIndex = (speedIndex + 1) % speeds.length;
            video.playbackRate = speeds[speedIndex];
@@ -478,7 +715,6 @@
            if (!video.src) return;
            video.pause();
            document.getElementById('btn-play').textContent = "⏯ Play";
-           resetTrackingState();
            seekVideo(Math.max(0, video.currentTime - 0.033));
        });
 
@@ -486,7 +722,6 @@
            if (!video.src) return;
            video.pause();
            document.getElementById('btn-play').textContent = "⏯ Play";
-           resetTrackingState();
            seekVideo(Math.min(video.duration, video.currentTime + 0.033));
        });
 
@@ -507,11 +742,11 @@
                video.pause();
                document.getElementById('btn-play').textContent = "⏯ Play";
            }
-           resetTrackingState();
            seekVideo(parseFloat(scrubber.value));
        });
 
        video.addEventListener('seeked', () => {
+           if (isScanning) return;
            if (desiredSeekTime !== null) {
                const nextTime = desiredSeekTime;
                desiredSeekTime = null;
@@ -519,57 +754,17 @@
                return;
            }
            updateTimeUI(video.currentTime);
-           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-           drawCustomLines();
-           triggerAIAnalysis();
-       });
-
-       // A-B Loop
-       document.getElementById('btn-loop-a').addEventListener('click', () => {
-           if (!video.src) return;
-           loopStart = video.currentTime;
-           if (loopEnd !== null && loopEnd <= loopStart) loopEnd = Math.min(video.duration, loopStart + 1.5);
-           isLoopActive = true;
-           resetCycleMetrics();
-           updateLoopUI();
-       });
-
-       document.getElementById('btn-loop-b').addEventListener('click', () => {
-           if (!video.src) return;
-           loopEnd = video.currentTime;
-           if (loopStart === null || loopStart >= loopEnd) loopStart = Math.max(0, loopEnd - 1.5);
-           isLoopActive = true;
-           updateLoopUI();
+           renderCurrentFrame();
        });
 
        document.getElementById('btn-loop-toggle').addEventListener('click', () => {
            if (!video.src) return;
            if (loopStart === null || loopEnd === null) {
-               loopStart = Math.max(0, video.currentTime - 1.0);
-               loopEnd = Math.min(video.duration, video.currentTime + 1.0);
+               loopStart = Math.max(0, video.currentTime - 0.7);
+               loopEnd = Math.min(video.duration, video.currentTime + 0.7);
            }
            isLoopActive = !isLoopActive;
            updateLoopUI();
-       });
-
-       document.getElementById('btn-jump-peak').addEventListener('click', () => {
-           if (!video.src) return;
-           if (peakDriveRecord.time === null || peakDriveRecord.speed <= 0.1) {
-               liveFeedback.textContent = "ℹ️ Spiele das Video erst ab, damit der schnellste Drive-Moment erkannt wird.";
-               return;
-           }
-           loopStart = Math.max(0, peakDriveRecord.time - 0.75);
-           loopEnd = Math.min(video.duration, peakDriveRecord.time + 0.75);
-           isLoopActive = true;
-           updateLoopUI();
-           resetCycleMetrics();
-           video.currentTime = loopStart;
-           video.playbackRate = 0.5;
-           speedIndex = 1;
-           document.getElementById('btn-speed').textContent = "0.5x";
-           video.play();
-           document.getElementById('btn-play').textContent = "⏸ Pause";
-           renderLoop();
        });
 
        function updateLoopUI() {
@@ -593,11 +788,10 @@
                if (isLoopActive && loopStart !== null && loopEnd !== null) {
                    if (video.currentTime >= loopEnd) {
                        video.currentTime = loopStart;
-                       resetCycleMetrics();
                    }
                }
                updateTimeUI(video.currentTime);
-               triggerAIAnalysis();
+               renderCurrentFrame();
                requestAnimationFrame(renderLoop);
            } else if (video.ended) {
                document.getElementById('btn-play').textContent = "⏯ Play";
@@ -607,21 +801,22 @@
        function updateTimeUI(t) {
            scrubber.value = t;
            const mins = Math.floor(t / 60).toString().padStart(2, '0');
-           const secs = (t % 60).toFixed(2).padStart(5, '0');
+           const secs = (t % 60).toFixed(1).padStart(4, '0');
            timeDisplay.textContent = `${mins}:${secs}`;
        }
 
-       // 4. Stunt-Gesamt-Analyse (ohne fragiles Flyer/Base-Raten!)
-       function triggerAIAnalysis() {
+       // 5. Aktuelles Bild + Achsen + Gescannte Bewegungsspur zeichnen
+       function renderCurrentFrame() {
            if (video.readyState < 2) return;
+           const cacheKey = Math.round(video.currentTime * 15);
+
+           if (poseCache.has(cacheKey)) {
+               drawScene(poseCache.get(cacheKey));
+               return;
+           }
            if (!poseLandmarker) {
                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                drawCustomLines();
-               return;
-           }
-           const cacheKey = Math.round(video.currentTime * 30);
-           if (poseCache.has(cacheKey)) {
-               renderScene(poseCache.get(cacheKey));
                return;
            }
            if (isProcessingAI) {
@@ -636,223 +831,77 @@
                    const result = poseLandmarker.detect(aiCanvas);
                    const poses = result.landmarks || [];
                    poseCache.set(cacheKey, poses);
-                   renderScene(poses);
+                   drawScene(poses);
                } catch (_) {
                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                } finally {
                    isProcessingAI = false;
                    if (pendingSeekAnalyze) {
                        pendingSeekAnalyze = false;
-                       triggerAIAnalysis();
+                       renderCurrentFrame();
                    }
                }
            }, 0);
        }
 
-       function renderScene(poses) {
+       function drawScene(poses) {
            ctx.save();
            ctx.clearRect(0, 0, canvas.width, canvas.height);
            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
+           // Wenn schon gescannt wurde, die komplette Bewegungsspur bis zum aktuellen Zeitpunkt einzeichnen!
+           if (showMotionTrail && scannedFrames.length > 1) {
+               const visibleTrail = scannedFrames.filter(f => f.t <= video.currentTime + 0.05);
+               for (let i = 1; i < visibleTrail.length; i++) {
+                   const p1 = visibleTrail[i - 1];
+                   const p2 = visibleTrail[i];
+                   const isOut = Math.abs(p2.signedDrift) > 7 || p2.avgLean > 18;
+                   ctx.beginPath();
+                   ctx.moveTo(p1.centerX * canvas.width, p1.topY * canvas.height);
+                   ctx.lineTo(p2.centerX * canvas.width, p2.topY * canvas.height);
+                   ctx.strokeStyle = isOut ? "#ef4444" : "#38bdf8";
+                   ctx.lineWidth = isOut ? 4.5 : 3;
+                   ctx.lineCap = "round";
+                   ctx.stroke();
+               }
+           }
+
            if (poses && poses.length > 0) {
-               // Alle erkannten Personen als gleichwertige Körperachsen behandeln (kein Rollen-Raten!)
-               const bodies = poses.map((lm) => {
+               poses.forEach((lm) => {
                    const shoulder = midpoint(lm[11], lm[12]);
                    const hip = midpoint(lm[23], lm[24]);
                    const ankle = midpoint(lm[27], lm[28]);
                    const leanDeg = calculateVerticalAngle(hip, shoulder);
-                   return { shoulder, hip, ankle, leanDeg };
+                   const color = leanDeg > 18 ? "#ef4444" : (leanDeg > 13 ? "#f59e0b" : "#10b981");
+
+                   const ax = ankle.x * canvas.width;
+                   const ay = ankle.y * canvas.height;
+                   const hx = hip.x * canvas.width;
+                   const hy = hip.y * canvas.height;
+                   const sx = shoulder.x * canvas.width;
+                   const sy = shoulder.y * canvas.height;
+
+                   ctx.beginPath();
+                   ctx.moveTo(ax, ay);
+                   ctx.lineTo(hx, hy);
+                   ctx.lineTo(sx, sy);
+                   ctx.strokeStyle = color;
+                   ctx.lineWidth = 3.5;
+                   ctx.lineCap = "round";
+                   ctx.lineJoin = "round";
+                   ctx.stroke();
+
+                   [ {x: ax, y: ay}, {x: hx, y: hy}, {x: sx, y: sy} ].forEach(pt => {
+                       ctx.beginPath();
+                       ctx.arc(pt.x, pt.y, 3.5, 0, 2 * Math.PI);
+                       ctx.fillStyle = "#ffffff";
+                       ctx.fill();
+                   });
                });
-
-               // 1. Einzelne Körperachsen neutral einzeichnen (Grün = senkrecht, Gelb = geneigt > 15°)
-               if (showPersonAxes) {
-                   bodies.forEach((b) => {
-                       const color = b.leanDeg > 16 ? "#f59e0b" : "#10b981";
-                       drawBodyAxis(b.ankle, b.hip, b.shoulder, color);
-                   });
-               }
-
-               // 2. Stunt-Gesamtschwerpunkt & oberster Scheitelpunkt (Top-Tracking)
-               // Wir bilden den Schwerpunkt aller beteiligten Personen im Stunt und nehmen den höchsten Punkt (oberste Schulter/Hüfte)
-               const avgCenterX = bodies.reduce((s, b) => s + (b.shoulder.x + b.hip.x) / 2, 0) / bodies.length;
-               const avgBaseAnkleX = bodies.reduce((s, b) => s + b.ankle.x, 0) / bodies.length;
-               const highestPointY = Math.min(...bodies.map(b => Math.min(b.shoulder.y, b.hip.y)));
-
-               // Sanfte Glättung gegen KI-Zittern
-               if (smoothedTopY === null) {
-                   smoothedTopY = highestPointY;
-                   smoothedCenterX = avgCenterX;
-                   baseAnchorX = avgBaseAnkleX;
-               } else {
-                   smoothedTopY = smoothedTopY * 0.55 + highestPointY * 0.45;
-                   smoothedCenterX = smoothedCenterX * 0.55 + avgCenterX * 0.45;
-                   baseAnchorX = baseAnchorX * 0.85 + avgBaseAnkleX * 0.15;
-               }
-
-               // 3. Vertikale Hubgeschwindigkeit (Drive-Tempo) in % der Bildhöhe pro Sekunde (%/s)
-               const nowTime = video.currentTime;
-               if (!video.paused && prevTopY !== null && prevTime !== null) {
-                   const dt = nowTime - prevTime;
-                   if (dt > 0.005 && dt < 0.35) {
-                       const rawVel = ((prevTopY - smoothedTopY) * 100) / dt; // Positiv = geht nach oben
-                       smoothedVelocity = smoothedVelocity * 0.5 + rawVel * 0.5;
-
-                       if (smoothedVelocity > peakDriveRecord.speed) {
-                           peakDriveRecord = { time: nowTime, speed: smoothedVelocity };
-                       }
-
-                       // 4. Vollautomatische Dip -> Top Zeitmessung (ohne Klicken!)
-                       // Wenn Bewegung abwärts geht oder tiefster Punkt erreicht wird -> Dip-Start merken
-                       if (smoothedVelocity < -4) {
-                           if (smoothedTopY > lowestDipY) {
-                               lowestDipY = smoothedTopY;
-                               dipTime = nowTime;
-                               highestTopY = smoothedTopY;
-                               autoDurationSec = null;
-                           }
-                       } else if (smoothedVelocity > 8 && dipTime !== null) {
-                           // Aufwärts-Drive läuft -> höchsten Punkt (Top/Lockout) verfolgen
-                           if (smoothedTopY < highestTopY) {
-                               highestTopY = smoothedTopY;
-                               topTime = nowTime;
-                               autoDurationSec = topTime - dipTime;
-                           }
-                       }
-                   }
-               }
-               prevTopY = smoothedTopY;
-               prevTime = nowTime;
-
-               // 5. Lot-Abweichung des Stunts (Abweichung der Stunt-Achse vom Boden-Lot)
-               const lotShiftPct = (smoothedCenterX - baseAnchorX) * 100;
-               const absShift = Math.abs(lotShiftPct);
-               const isOffAxis = absShift > 7.5;
-               const isFastDrive = smoothedVelocity > 22;
-
-               // Bewegungsspur des obersten Stunt-Punkts (Pink = explosiver Drive, Grün = im Lot, Rot = aus dem Lot)
-               if (!video.paused) {
-                   const trailColor = isOffAxis ? "#ef4444" : (isFastDrive ? "#ec4899" : "#38bdf8");
-                   motionTrail.push({
-                       x: smoothedCenterX * canvas.width,
-                       y: smoothedTopY * canvas.height,
-                       color: trailColor,
-                       width: isFastDrive ? 5.5 : 3.5
-                   });
-                   if (motionTrail.length > 75) motionTrail.shift();
-               }
-
-               if (showMotionTrail) drawMotionTrail();
-
-               // Senkrechte Stunt-Lotlinie einzeichnen
-               const lotX = baseAnchorX * canvas.width;
-               const topX = smoothedCenterX * canvas.width;
-               const topY = smoothedTopY * canvas.height;
-
-               ctx.beginPath();
-               ctx.setLineDash([6, 4]);
-               ctx.moveTo(lotX, canvas.height * 0.92);
-               ctx.lineTo(lotX, Math.max(20, topY - 25));
-               ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
-               ctx.lineWidth = 2;
-               ctx.stroke();
-               ctx.setLineDash([]);
-
-               // Aktueller Scheitelpunkt + Abweichungs-Balken
-               const pointColor = isOffAxis ? "#ef4444" : (isFastDrive ? "#ec4899" : "#38bdf8");
-               ctx.beginPath();
-               ctx.moveTo(lotX, topY);
-               ctx.lineTo(topX, topY);
-               ctx.strokeStyle = pointColor;
-               ctx.lineWidth = 4;
-               ctx.stroke();
-
-               ctx.beginPath();
-               ctx.arc(topX, topY, 7, 0, 2 * Math.PI);
-               ctx.fillStyle = pointColor;
-               ctx.fill();
-               ctx.strokeStyle = "#ffffff";
-               ctx.lineWidth = 2;
-               ctx.stroke();
-
-               // HUD-Werte aktualisieren
-               const dir = lotShiftPct > 1.2 ? "R" : (lotShiftPct < -1.2 ? "L" : "");
-               hudLot.textContent = absShift <= 4.5 ? "Im Lot ✅" : `${absShift.toFixed(1)}% ${dir}`;
-               hudLot.style.color = isOffAxis ? "#ef4444" : (absShift > 4.5 ? "#f59e0b" : "#10b981");
-
-               const upVel = Math.max(0, smoothedVelocity);
-               hudSpeed.textContent = `${upVel.toFixed(0)} %/s`;
-               hudSpeed.style.color = isFastDrive ? "#ec4899" : (upVel > 8 ? "#38bdf8" : "#94a3b8");
-
-               hudTiming.textContent = (autoDurationSec !== null && autoDurationSec > 0.08 && autoDurationSec < 3.0)
-                   ? `${autoDurationSec.toFixed(2)} s`
-                   : "--";
-               hudTiming.style.color = "#38bdf8";
-
-               // Klare Coaching-Rückmeldung
-               if (isOffAxis) {
-                   coachingBar.style.borderTopColor = "#ef4444";
-                   coachingBar.style.backgroundColor = "rgba(127, 29, 29, 0.45)";
-                   liveFeedback.textContent = `🚨 Stunt-Achse driftet ${absShift.toFixed(1)}% nach ${dir === "R" ? "rechts" : "links"} aus dem Boden-Lot.`;
-               } else if (isFastDrive) {
-                   coachingBar.style.borderTopColor = "#ec4899";
-                   coachingBar.style.backgroundColor = "rgba(131, 24, 67, 0.35)";
-                   liveFeedback.textContent = `🚀 Explosiver Drive (${upVel.toFixed(0)} %/s) – Spur steigt sauber im Lot nach oben!`;
-               } else {
-                   coachingBar.style.borderTopColor = "#10b981";
-                   coachingBar.style.backgroundColor = "#0b1120";
-                   liveFeedback.textContent = autoDurationSec
-                       ? `✅ Im Lot | Automatisch gemessene Dip→Top-Zeit: ${autoDurationSec.toFixed(2)} Sek.`
-                       : `✅ Stunt-Achse im Lot. Spiele ab für automatische Tempo- & Timing-Messung.`;
-               }
            }
 
            drawCustomLines();
            ctx.restore();
-       }
-
-       function drawBodyAxis(ankle, hip, shoulder, color) {
-           const ax = ankle.x * canvas.width;
-           const ay = ankle.y * canvas.height;
-           const hx = hip.x * canvas.width;
-           const hy = hip.y * canvas.height;
-           const sx = shoulder.x * canvas.width;
-           const sy = shoulder.y * canvas.height;
-
-           ctx.beginPath();
-           ctx.moveTo(ax, ay);
-           ctx.lineTo(hx, hy);
-           ctx.lineTo(sx, sy);
-           ctx.strokeStyle = color;
-           ctx.globalAlpha = 0.85;
-           ctx.lineWidth = 3.5;
-           ctx.lineCap = "round";
-           ctx.lineJoin = "round";
-           ctx.stroke();
-           ctx.globalAlpha = 1.0;
-
-           [ {x: ax, y: ay}, {x: hx, y: hy}, {x: sx, y: sy} ].forEach(pt => {
-               ctx.beginPath();
-               ctx.arc(pt.x, pt.y, 3.5, 0, 2 * Math.PI);
-               ctx.fillStyle = "#ffffff";
-               ctx.fill();
-           });
-       }
-
-       function drawMotionTrail() {
-           if (motionTrail.length < 2) return;
-           for (let i = 1; i < motionTrail.length; i++) {
-               const prev = motionTrail[i - 1];
-               const curr = motionTrail[i];
-               ctx.beginPath();
-               ctx.moveTo(prev.x, prev.y);
-               ctx.lineTo(curr.x, curr.y);
-               ctx.strokeStyle = curr.color;
-               ctx.globalAlpha = (i / motionTrail.length) * 0.92;
-               ctx.lineWidth = curr.width;
-               ctx.lineCap = "round";
-               ctx.stroke();
-           }
-           ctx.globalAlpha = 1.0;
        }
 
        function midpoint(p1, p2) { return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }; }
@@ -862,21 +911,12 @@
            return dy === 0 ? 90 : Math.atan(dx / dy) * (180 / Math.PI);
        }
 
-       // 5. Buttons
+       // 6. Zeichenstift & Spur-Button
        const btnTrail = document.getElementById('btn-trail');
        btnTrail.addEventListener('click', () => {
            showMotionTrail = !showMotionTrail;
-           btnTrail.textContent = showMotionTrail ? "✨ Spur: An" : "✨ Spur: Aus";
            btnTrail.classList.toggle('active-toggle', showMotionTrail);
-           triggerAIAnalysis();
-       });
-
-       const btnAxes = document.getElementById('btn-axes');
-       btnAxes.addEventListener('click', () => {
-           showPersonAxes = !showPersonAxes;
-           btnAxes.textContent = showPersonAxes ? "📐 Achsen: An" : "📐 Achsen: Aus";
-           btnAxes.classList.toggle('active-toggle', showPersonAxes);
-           triggerAIAnalysis();
+           renderCurrentFrame();
        });
 
        const btnDraw = document.getElementById('btn-draw');
@@ -888,10 +928,7 @@
 
        document.getElementById('btn-clear').addEventListener('click', () => {
            customLines = [];
-           resetCycleMetrics();
-           peakDriveRecord = { time: null, speed: 0 };
-           hudTiming.textContent = "--";
-           triggerAIAnalysis();
+           renderCurrentFrame();
        });
 
        canvas.addEventListener('pointerdown', (e) => {
@@ -912,7 +949,7 @@
                x: ((e.clientX - rect.left) / rect.width) * canvas.width,
                y: ((e.clientY - rect.top) / rect.height) * canvas.height
            };
-           triggerAIAnalysis();
+           renderCurrentFrame();
        });
 
        canvas.addEventListener('pointerup', () => {

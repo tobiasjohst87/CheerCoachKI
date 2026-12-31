@@ -1,0 +1,436 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><title>CheerCoach V26 – Level 3–6 Pro</title><style>
+:root{--bg:#090d16;--pan:#131b2e;--crd:#0f172a;--acc:#ec4899;--sky:#38bdf8;--ok:#10b981;--wrn:#f59e0b;--err:#ef4444;--txt:#f8fafc;--mut:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);min-height:100dvh;width:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body{display:flex;flex-direction:column}
+header{background:var(--pan);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b}
+header h1{font-size:.98rem;display:flex;align-items:center;gap:6px}
+.badge{font-size:.72rem;padding:4px 8px;border-radius:6px;background:#1e293b;color:var(--mut);font-weight:600;border:1px solid #334155}
+.badge.ready{color:var(--ok);border-color:rgba(16,185,129,.4)}.badge.error{color:var(--err);border-color:rgba(239,68,68,.4)}
+.workspace{position:relative;width:100%;height:42dvh;min-height:220px;display:flex;justify-content:center;align-items:center;background:#000;overflow:hidden}
+video{position:absolute;width:1px;height:1px;opacity:.01;pointer-events:none}
+canvas{max-width:100%;max-height:100%;object-fit:contain}
+.scan-overlay{display:none;position:absolute;inset:0;background:rgba(9,13,22,.92);backdrop-filter:blur(4px);flex-direction:column;justify-content:center;align-items:center;padding:20px;z-index:20;text-align:center}
+.progress-track{width:82%;max-width:320px;height:10px;background:#1e293b;border-radius:99px;overflow:hidden;margin:12px 0 8px;border:1px solid #334155}
+.progress-fill{width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#ec4899);transition:width .08s linear}
+.controls-container{background:var(--pan);padding:9px 12px;border-bottom:1px solid #1e293b}
+.mode-bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:7px}
+select{width:100%;background:var(--crd);color:var(--txt);border:1px solid #334155;border-radius:8px;padding:6px 6px;font-size:.71rem;font-weight:600}
+.timeline-wrapper{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.slider-box{position:relative;flex:1;display:flex;align-items:center;height:30px}
+.trim-window{position:absolute;height:12px;background:rgba(56,189,248,.18);border-left:2px solid #38bdf8;border-right:2px solid #38bdf8;border-radius:4px;pointer-events:none;z-index:1}
+.phase-loop-bar{position:absolute;height:16px;background:rgba(236,72,153,.38);border-left:2.5px solid #ec4899;border-right:2.5px solid #ec4899;border-radius:4px;pointer-events:none;z-index:2;display:none}
+.timeline-markers{position:absolute;inset:0;pointer-events:none;z-index:3}
+.marker-dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:8px;height:16px;background:var(--acc);border:1.5px solid #fff;border-radius:3px}
+.marker-dot.focus{background:var(--wrn)}.marker-dot.good{background:var(--ok)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;cursor:pointer;z-index:4}
+.time-display{font-size:.74rem;font-variant-numeric:tabular-nums;color:var(--mut);min-width:64px;text-align:right}
+.btn-group{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.btn-group:last-child{margin-bottom:0}
+button,.file-label{background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 8px;border-radius:8px;font-size:.74rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;touch-action:manipulation;font-weight:600}
+button:active,.file-label:active{transform:scale(.97)}
+button.primary{background:var(--acc);border-color:var(--acc);font-weight:700}
+button.scan-btn{background:linear-gradient(135deg,#2563eb,#db2777);border:none;font-weight:700;flex:1}
+button.trim-btn{border-color:rgba(56,189,248,.45);color:#7dd3fc;background:rgba(56,189,248,.1)}
+button.active-toggle{background:rgba(56,189,248,.2);border-color:#38bdf8;color:#38bdf8}
+button.active-loop{background:rgba(236,72,153,.25);border-color:var(--acc);color:#f472b6}
+button.active-tool{background:var(--wrn);color:#000;font-weight:700}
+input[type=file]{display:none}
+.findings-section{padding:10px 12px 26px;flex:1;display:flex;flex-direction:column;gap:8px}
+.section-header{display:flex;justify-content:space-between;align-items:center;font-size:.72rem;color:var(--mut);font-weight:700}
+.pillars-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.pillar-pill{background:var(--crd);border:1px solid #1e293b;border-radius:8px;padding:6px 3px;text-align:center;cursor:pointer}
+.pillar-pill.ok{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08)}
+.pillar-pill.focus{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.1)}
+.pillar-label{font-size:.57rem;color:var(--mut);text-transform:uppercase;font-weight:700}
+.pillar-pct{font-size:.86rem;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums}
+.pillar-pill.ok .pillar-pct{color:#34d399}.pillar-pill.focus .pillar-pct{color:#fbbf24}
+.pillar-sub{font-size:.60rem;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sum-box{background:var(--crd);border:1px solid #1e293b;border-radius:8px;padding:8px 9px}
+.sum-box.good{border-top:3px solid var(--ok)}.sum-box.pot{border-top:3px solid var(--wrn)}
+.sum-head{font-size:.68rem;font-weight:800;text-transform:uppercase;margin-bottom:4px}
+.sum-box.good .sum-head{color:#34d399}.sum-box.pot .sum-head{color:#fbbf24}
+.sum-list{font-size:.74rem;line-height:1.36;color:#e2e8f0;white-space:pre-line}
+.phase-card{background:var(--crd);border:1px solid #1e293b;border-left:4px solid var(--sky);border-radius:9px;padding:9px 11px;cursor:pointer}
+.phase-card:active{background:#1e293b}
+.phase-card.good-card{border-left-color:var(--ok)}.phase-card.focus-card{border-left-color:var(--wrn)}
+.phase-card.selected-phase{border-color:#ec4899;box-shadow:0 0 0 1px #ec4899}
+.phase-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px}
+.phase-title{font-size:.83rem;font-weight:800}
+.phase-time{font-size:.70rem;font-weight:700;background:rgba(56,189,248,.16);color:#7dd3fc;padding:2px 6px;border-radius:5px;font-variant-numeric:tabular-nums}
+.cue-row{font-size:.77rem;line-height:1.38;margin-bottom:4px;display:flex;gap:6px;align-items:flex-start}
+.cue-tag{font-size:.64rem;font-weight:800;padding:1px 5px;border-radius:4px;text-transform:uppercase;white-space:nowrap;margin-top:2px}
+.cue-tag.stark{background:rgba(16,185,129,.2);color:#34d399}.cue-tag.cue{background:rgba(245,158,11,.22);color:#fbbf24}
+.phase-hint{font-size:.69rem;color:var(--mut);margin-top:4px;font-weight:600}
+</style></head><body>
+<header><h1>🎀 CheerCoach V26</h1><div class="badge" id="ai-status">⏳ Starte KI...</div></header>
+<div class="workspace" id="workspace"><video id="video" playsinline webkit-playsinline muted preload="auto"></video><canvas id="output_canvas"></canvas><div class="scan-overlay" id="scan-overlay"><div style="font-weight:700;font-size:.95rem">🎯 Analysiere Stunt & Optimum-%...</div><div class="progress-track"><div class="progress-fill" id="scan-progress"></div></div><div style="font-size:.78rem;color:#94a3b8" id="scan-status-text">Initialisiere (0%)</div></div></div>
+<div class="controls-container">
+<div class="mode-bar">
+<select id="sel-setup" title="Stunt-Konstellation"><option value="auto">👥 Setup: Auto</option><option value="partner">👤 Partnerstunt</option><option value="double">👥 Doublebase</option><option value="group">👨‍👩‍👧‍👦 Groupstunt</option></select>
+<select id="sel-trick" title="Level 3–6 Trickart"><option value="auto">🤸 Trick: Auto</option><option value="entry">↗️ Einstieg / Transition</option><option value="toss">⬆️ Toss / Release</option><option value="twist">🌀 Full-Up / Twist</option><option value="handstand">🤸‍♂️ Handstand-Inversion</option><option value="rewind">🔄 Rewind / Flip</option></select>
+<select id="sel-view" title="Filmperspektive"><option value="auto">🎥 Blick: Auto</option><option value="front">🎥 Frontal / Rücken</option><option value="side">🎥 Seite (90°)</option><option value="diag">🎥 Diagonal (45°)</option></select>
+</div>
+<div class="timeline-wrapper"><div class="slider-box"><div class="trim-window" id="trim-window"></div><div class="phase-loop-bar" id="phase-loop-bar"></div><div class="timeline-markers" id="timeline-markers"></div><input type="range" id="scrubber" value="0" min="0" max="100" step="0.01"></div><div class="time-display" id="time-display">00:00.0</div></div>
+<div class="btn-group">
+<label class="file-label" for="video-upload">📁 Video</label><input type="file" id="video-upload" accept="video/*">
+<button class="trim-btn" id="btn-set-in">📍 Start: 0.0s</button>
+<button class="trim-btn" id="btn-set-out">🏁 Ende: 0.0s</button>
+<button class="scan-btn" id="btn-scan">⚡ Analysieren</button>
+</div>
+<div class="btn-group">
+<button id="btn-prev">◀</button><button class="primary" id="btn-play">⏯ Play</button><button id="btn-next">▶</button>
+<button id="btn-speed">0.25x</button><button id="btn-loop-toggle" class="active-loop">🔁 Loop: Trick</button>
+<button id="btn-lot" class="active-toggle">📏 Lot</button><button id="btn-trail" class="active-toggle">✨ Spur</button>
+<button id="btn-draw">✏ Stift</button><button id="btn-clear">🗑️</button>
+</div>
+</div>
+<div class="findings-section" id="findings-list">
+<div class="section-header"><span>🎯 LEVEL 3–6 KETTEN-ANALYSE</span><span id="scan-meta">Bereit</span></div>
+<div class="phase-card good-card">
+<div class="phase-top"><span class="phase-title">V26: Optimum-% bei allen 5 Keypoints</span></div>
+<div class="cue-row"><span class="cue-tag stark">Optimum-%</span><span>Jeder der 5 Keypoints (<strong>Achsen, Tempo, Timing, Drehmoment, Hub</strong>) zeigt jetzt direkt in <strong>%</strong>, wie nah die Ausführung am biomechanischen Optimum liegt.</span></div>
+<div class="cue-row"><span class="cue-tag cue">Phasen-Loop</span><span>Tippe auf einen Keypoint oder eine Phase, um gezielt dieses Zeitfenster in <strong>0,25x Super-Zeitlupe</strong> zu loopen.</span></div>
+</div>
+</div>
+<script type="module">
+const g=id=>document.getElementById(id),aiStatus=g('ai-status'),video=g('video'),canvas=g('output_canvas'),ctx=canvas.getContext('2d'),scrubber=g('scrubber'),trimWindow=g('trim-window'),phaseLoopBar=g('phase-loop-bar'),timelineMarkers=g('timeline-markers'),timeDisplay=g('time-display'),scanOverlay=g('scan-overlay'),scanProgress=g('scan-progress'),scanStatusText=g('scan-status-text'),findingsList=g('findings-list'),scanMeta=g('scan-meta'),selSetup=g('sel-setup'),selTrick=g('sel-trick'),selView=g('sel-view'),aiCanvas=document.createElement('canvas'),aiCtx=aiCanvas.getContext('2d',{willReadFrequently:true});
+let poseLandmarker=null,speeds=[0.15,0.25,0.5,1.0],speedIndex=1,showTrail=true,showLot=true,isDrawingMode=false,isDrawing=false,customLines=[],currentLine=null,isScanning=false,isProcessingAI=false,pendingSeek=false,desiredSeekTime=null,poseCache=new Map(),trickFrames=[],inTime=0,outTime=0,loopStart=0,loopEnd=0,loopMode='trick',userTrimmed=false,lotX=null;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const addEl=(p,t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;};
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const ang=(a,b,c)=>{const v1x=a.x-b.x,v1y=a.y-b.y,v2x=c.x-b.x,v2y=c.y-b.y,m1=Math.hypot(v1x,v1y),m2=Math.hypot(v2x,v2y);return(!m1||!m2)?180:Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/(m1*m2))))*(180/Math.PI);};
+
+(async()=>{try{aiStatus.textContent="⏳ Lade KI...";const {PoseLandmarker,FilesetResolver}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");const v=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");poseLandmarker=await PoseLandmarker.createFromOptions(v,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:isIOS?"CPU":"GPU"},runningMode:"IMAGE",numPoses:5,minPoseDetectionConfidence:0.28,minPosePresenceConfidence:0.28,minTrackingConfidence:0.28});aiStatus.textContent="✅ KI Bereit";aiStatus.classList.add('ready');if(video.src&&video.readyState>=2)renderCurrentFrame();}catch(_){aiStatus.textContent="❌ KI Fehler";aiStatus.classList.add('error');}})();
+
+g('video-upload').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;video.src=URL.createObjectURL(f);video.load();poseCache.clear();trickFrames=[];customLines=[];lotX=null;userTrimmed=false;timelineMarkers.textContent="";scanMeta.textContent="Bereit";video.onloadedmetadata=async()=>{canvas.width=video.videoWidth||720;canvas.height=video.videoHeight||1280;const s=Math.min(1,580/Math.max(canvas.width,canvas.height));aiCanvas.width=Math.round(canvas.width*s);aiCanvas.height=Math.round(canvas.height*s);scrubber.min=0;scrubber.max=video.duration||10;scrubber.step=0.01;scrubber.value=0;inTime=0;outTime=video.duration||10;loopStart=inTime;loopEnd=outTime;loopMode='trick';updateTrimUI();try{await video.play();video.pause();video.playbackRate=speeds[speedIndex];video.currentTime=0.05;}catch(_){video.currentTime=0.05;}};});
+
+g('btn-set-in').addEventListener('click',()=>{if(!video.src)return;inTime=Math.min(video.currentTime,outTime-0.25);userTrimmed=true;setTrickLoop();});
+g('btn-set-out').addEventListener('click',()=>{if(!video.src)return;outTime=Math.max(video.currentTime,inTime+0.25);userTrimmed=true;setTrickLoop();});
+function setTrickLoop(){loopMode='trick';loopStart=inTime;loopEnd=outTime;document.querySelectorAll('.phase-card').forEach(c=>c.classList.remove('selected-phase'));updateTrimUI();}
+function updateTrimUI(){
+g('btn-set-in').textContent=`📍 Start: ${inTime.toFixed(1)}s`;
+g('btn-set-out').textContent=`🏁 Ende: ${outTime.toFixed(1)}s`;
+const b=g('btn-loop-toggle');
+if(loopMode==='phase'){b.textContent="🔁 Loop: Phase";b.classList.add('active-loop');}
+else if(loopMode==='trick'){b.textContent="🔁 Loop: Trick";b.classList.add('active-loop');}
+else{b.textContent="🔁 Loop: Aus";b.classList.remove('active-loop');}
+if(video.duration>0){
+trimWindow.style.left=((inTime/video.duration)*100)+"%";
+trimWindow.style.width=Math.max(1,((outTime-inTime)/video.duration)*100)+"%";
+trimWindow.style.display="block";
+if(loopMode==='phase'){
+phaseLoopBar.style.left=((loopStart/video.duration)*100)+"%";
+phaseLoopBar.style.width=Math.max(1,((loopEnd-loopStart)/video.duration)*100)+"%";
+phaseLoopBar.style.display="block";
+}else{
+phaseLoopBar.style.display="none";
+}
+}
+}
+
+const seekP=t=>new Promise(r=>{let d=false;const f=()=>{if(d)return;if(video.readyState>=2){d=true;video.removeEventListener('seeked',f);requestAnimationFrame(()=>r());}};video.addEventListener('seeked',f);video.currentTime=t;setTimeout(()=>{if(!d){d=true;video.removeEventListener('seeked',f);r();}},280);});
+
+g('btn-scan').addEventListener('click',async()=>{
+if(!video.src)return alert("Bitte zuerst ein Video laden.");if(!poseLandmarker)return alert("KI lädt noch...");if(isScanning)return;
+isScanning=true;video.pause();g('btn-play').textContent="⏯ Play";scanOverlay.style.display="flex";scanProgress.style.width="0%";trickFrames=[];timelineMarkers.textContent="";
+try{await video.play();video.pause();}catch(_){}
+const scanStart=userTrimmed?inTime:0.03,scanEnd=userTrimmed?outTime:(video.duration-0.02);
+const span=Math.max(0.3,scanEnd-scanStart),step=Math.max(0.028,span/95),raw=[];let t=scanStart;
+while(t<=scanEnd){await seekP(t);const pct=Math.min(100,Math.round(((t-scanStart)/span)*100));scanProgress.style.width=pct+"%";scanStatusText.textContent=`Analysiere Trick: ${t.toFixed(2)}s (${pct}%)`;aiCtx.drawImage(video,0,0,aiCanvas.width,aiCanvas.height);const poses=poseLandmarker.detect(aiCanvas).landmarks||[];poseCache.set(Math.round(t*25),poses);const ps=extractPersons(poses);if(ps.length)raw.push({t,persons:ps});t+=step;}
+isScanning=false;scanOverlay.style.display="none";analyzeLevel3to6(raw);
+});
+
+function extractPersons(poses){return poses.map(lm=>{const nose=lm[0],wrist=mid(lm[15],lm[16]),sh=mid(lm[11],lm[12]),hip=mid(lm[23],lm[24]),knee=mid(lm[25],lm[26]),ank=mid(lm[27],lm[28]),span=Math.abs(lm[11].x-lm[12].x),tLen=Math.hypot(sh.x-hip.x,sh.y-hip.y),inv=hip.y<sh.y-0.01||ank.y<nose.y-0.015,comX=(sh.x+hip.x)/2,comY=(sh.y+hip.y)/2,hiY=Math.min(nose.y,sh.y,hip.y,ank.y),loY=Math.max(sh.y,hip.y,ank.y),tuck=Math.hypot(knee.x-sh.x,knee.y-sh.y)/Math.max(0.03,tLen),bend=Math.abs(180-ang(sh,hip,ank)),kneeAng=ang(hip,knee,ank);return{wrist,sh,hip,knee,ank,comX,comY,hiY,loY,tLen,aspect:tLen>0.01?span/tLen:0,inv,tuck,bend,kneeAng};}).filter(p=>p.tLen>0.02&&p.tLen<0.75);}
+
+function analyzeLevel3to6(raw){
+findingsList.textContent="";
+if(raw.length<5){addEl(addEl(findingsList,"div","section-header"),"span","","🎯 ERGEBNIS");const c=addEl(findingsList,"div","phase-card");addEl(c,"div","phase-title","Zu wenig Posen im gewählten Bereich");addEl(addEl(c,"div","cue-row"),"span","","Setze 📍 Start und 🏁 Ende direkt um den Trick und tippe erneut auf Analysieren.");return;}
+
+let peakIdx=0,bestScore=-999;
+raw.forEach((f,i)=>{const s=[...f.persons].sort((a,b)=>a.hiY-b.hiY),top=s[0],bY=s.length>1?s.slice(1).reduce((a,b)=>a+b.comY,0)/(s.length-1):0.85,sc=(bY-top.comY)+(1-top.hiY)*0.35;if(sc>bestScore){bestScore=sc;peakIdx=i;}});
+
+const pick=(ps,ref)=>!ref?[...ps].sort((a,b)=>(a.hiY+a.comY)-(b.hiY+b.comY))[0]:ps.reduce((b,p)=>Math.hypot(p.comX-ref.comX,p.comY-ref.comY)<Math.hypot(b.comX-ref.comX,b.comY-ref.comY)?p:b,ps[0]);
+const ass=new Array(raw.length).fill(null);ass[peakIdx]=pick(raw[peakIdx].persons,null);
+for(let i=peakIdx-1,r=ass[peakIdx];i>=0;i--){ass[i]=pick(raw[i].persons,r);r=ass[i];}
+for(let i=peakIdx+1,r=ass[peakIdx];i<raw.length;i++){ass[i]=pick(raw[i].persons,r);r=ass[i];}
+
+let chain=raw.map((f,i)=>{const fl=ass[i],bs=f.persons.filter(p=>p!==fl).sort((a,b)=>a.hip.x-b.hip.x);return{t:f.t,flyer:fl,bases:bs,baseX:bs.length?bs.reduce((s,b)=>s+b.comX,0)/bs.length:fl.comX,baseY:bs.length?bs.reduce((s,b)=>s+b.hip.y,0)/bs.length:fl.loY,bL:bs.length>=2?bs[0].sh.y:null,bR:bs.length>=2?bs[bs.length-1].sh.y:null,bKnee:bs.length?Math.min(...bs.map(b=>b.kneeAng)):180};});
+
+if(!userTrimmed){
+const peakT=chain[peakIdx].t;
+let autoIn=Math.max(chain[0].t,peakT-1.15),autoOut=Math.min(chain[chain.length-1].t,peakT+0.85);
+const prePeak=chain.filter(f=>f.t>=autoIn&&f.t<=peakT);
+if(prePeak.length>2){const dipF=prePeak.reduce((b,f)=>f.flyer.comY>b.flyer.comY?f:b,prePeak[0]);autoIn=Math.max(chain[0].t,dipF.t-0.18);}
+inTime=autoIn;outTime=autoOut;
+chain=chain.filter(f=>f.t>=inTime&&f.t<=outTime);
+}
+setTrickLoop();
+trickFrames=chain;
+if(trickFrames.length<5)return;
+
+const tors=[...trickFrames].map(f=>f.flyer.tLen).sort((a,b)=>a-b),nT=Math.max(0.03,tors[Math.floor(tors.length/2)]);
+const baseXs=trickFrames.slice(0,Math.max(2,Math.floor(trickFrames.length*0.6))).map(f=>f.baseX).sort((a,b)=>a-b);
+lotX=baseXs[Math.floor(baseXs.length/2)];
+
+const ser=[];
+for(let i=1;i<trickFrames.length-1;i++){
+const p0=trickFrames[i-1],p1=trickFrames[i],p2=trickFrames[i+1],dt=Math.max(0.025,p2.t-p0.t);
+const vF=((p0.flyer.comY-p2.flyer.comY)/nT)/dt,vB=((p0.baseY-p2.baseY)/nT)/dt;
+const twR=Math.abs(p2.flyer.aspect-p0.flyer.aspect)/dt,tkR=(p0.flyer.tuck-p2.flyer.tuck)/dt;
+const asym=(p1.bL!==null&&p1.bR!==null)?Math.abs(p1.bL-p1.bR)/nT:0;
+const roll=p1.flyer.inv||p1.flyer.tuck<1.12||tkR>1.0;
+ser.push({...p1,vF,vB,twR,tkR,asym,roll});
+}
+if(ser.length<3)return;
+
+let pk=0;for(let i=1;i<ser.length;i++)if(ser[i].flyer.hiY<ser[pk].flyer.hiY)pk=i;
+const p1E=Math.max(1,Math.floor(pk*0.55)),p2E=Math.max(p1E+1,Math.min(ser.length-1,pk+Math.floor((ser.length-pk)*0.35)));
+const ph1=ser.slice(0,p1E+1),ph2=ser.slice(p1E,p2E+1),ph3=ser.slice(p2E);
+
+const ph1Win={s:inTime,e:Math.min(outTime,ph1[ph1.length-1].t+0.08)};
+const ph2Win={s:Math.max(inTime,ph2[0].t-0.06),e:Math.min(outTime,ph2[ph2.length-1].t+0.08)};
+const ph3Win={s:Math.max(inTime,ph3[0].t-0.08),e:outTime};
+
+let view=selView.value;
+if(view==="auto"){
+const medAsp=[...ser].map(f=>f.flyer.aspect).sort((a,b)=>a-b)[Math.floor(ser.length*0.6)];
+view=medAsp>0.48?"front":(medAsp<0.28?"side":"diag");
+}
+const viewLabels={front:"Frontal",side:"Seite",diag:"Diagonal"};
+const driftThresh=view==="front"?0.20:(view==="diag"?0.28:0.38);
+
+let setup=selSetup.value;
+if(setup==="auto"){
+const medB=[...ser].map(f=>f.bases.length).sort((a,b)=>a-b)[Math.floor(ser.length/2)];
+setup=medB<=1?"partner":(medB===2?"double":"group");
+}
+const setupLabels={partner:"Partnerstunt",double:"Doublebase",group:"Groupstunt"};
+
+let trick=selTrick.value;
+const invFrames=ser.filter(f=>f.roll);
+const aspRange=Math.max(...ser.map(f=>f.flyer.aspect))-Math.min(...ser.map(f=>f.flyer.aspect));
+const entryShift=Math.abs(ph1[ph1.length-1].flyer.comX-ph1[0].flyer.comX)/nT;
+const dipY=Math.max(...ph1.map(f=>f.flyer.comY)),peakY=ser[pk].flyer.comY;
+const lift=Math.max(0.1,(dipY-peakY)/nT);
+const hasRoll=ph2.some(f=>f.roll&&f.tkR>0.85);
+
+if(trick==="auto"){
+if(invFrames.length>=2){
+const invDur=invFrames[invFrames.length-1].t-invFrames[0].t;
+trick=(hasRoll||invDur<0.38)?"rewind":"handstand";
+}else if(aspRange>0.34){
+trick="twist";
+}else if(entryShift>0.42&&view!=="front"){
+trick="entry";
+}else{
+trick="toss";
+}
+}
+const trickLabels={entry:"Einstieg / Transition",toss:"Toss / Release",twist:"Full-Up / Twist",handstand:"Handstand-Inversion",rewind:"Rewind / Flip"};
+
+const minKnee=Math.min(...ph1.map(f=>f.bKnee));
+const maxAsym=Math.max(...ph1.map(f=>f.asym),0);
+const peakBaseT=ph1.reduce((b,f)=>f.vB>b.vB?f:b,ph1[0]).t;
+const peakFlyerT=ser.slice(0,pk+1).reduce((b,f)=>f.vF>b.vF?f:b,ser[0]).t;
+const lagMs=Math.round((peakFlyerT-peakBaseT)*1000);
+const peakVelF=Math.max(...ser.map(f=>f.vF));
+const maxTwistT=ser.reduce((b,f)=>f.twR>b.twR?f:b,ser[0]).t;
+const twistBeforePeak=ser[pk].t-maxTwistT;
+const midBend=Math.max(...ph2.map(f=>f.flyer.bend));
+const catchDrift=(ph3[ph3.length-1].flyer.comX-lotX)/nT;
+const absDrift=Math.abs(catchDrift);
+const catchBend=Math.max(...ph3.map(f=>f.flyer.bend));
+const apexDrop=Math.max(0,(ph3[ph3.length-1].flyer.comY-peakY)/nT);
+
+// Optimum-% Berechnung (0..100%) pro Keypoint relativ zum biomechanischen Ideal
+const asymPenalty=(view!=="side"&&setup!=="partner")?maxAsym*155:0;
+const scAxis=Math.max(20,Math.min(100,Math.round(100-(absDrift/driftThresh)*34-catchBend*0.65)));
+const scTempo=Math.max(20,Math.min(100,Math.round(Math.min(86,peakVelF*28)+(trick==="rewind"||trick==="handstand"?14:12)-(trick==="twist"&&twistBeforePeak>0.26?34:0))));
+const scTiming=Math.max(20,Math.min(100,Math.round(100-Math.abs(lagMs-70)*0.24-asymPenalty)));
+const scTorque=Math.max(20,Math.min(100,trick==="twist"?(twistBeforePeak>0.26?54:94):(trick==="rewind"?(hasRoll?94:72):(trick==="handstand"?Math.max(40,Math.round(100-midBend*1.45)):Math.max(45,Math.round(100-midBend*1.15))))));
+const scHub=Math.max(20,Math.min(100,Math.round(Math.min(82,lift*82)+(trick==="handstand"||trick==="rewind"?18:14))));
+
+const driftDirText=view==="side"?(catchDrift>0?"nach vorne":"nach hinten"):(catchDrift>0?"nach rechts":"nach links");
+
+const kps=[
+{k:"Achsen",s:scAxis,sub:`${(absDrift*100).toFixed(0)}% Lot-Abw.`,win:ph3Win,good:`${scAxis}% Optimum – Zielachse im Lot über dem Stunt`,pot:`${scAxis}% Optimum – Schwerpunkt weicht ${driftDirText} ab`},
+{k:"Tempo",s:scTempo,sub:`${peakVelF.toFixed(1)}x/s`,win:ph2Win,good:`${scTempo}% Optimum – dynamischer Bewegungsfluss (${peakVelF.toFixed(1)}x/s)`,pot:trick==="twist"&&twistBeforePeak>0.26?`${scTempo}% Optimum – Twist startet zu früh im Steigflug`:`${scTempo}% Optimum – Beschleunigung aus dem Dip durchziehen`},
+{k:"Timing",s:scTiming,sub:`${Math.abs(lagMs)}ms`,win:ph1Win,good:`${scTiming}% Optimum – saubere Kopplung (${Math.abs(lagMs)}ms)`,pot:(view!=="side"&&setup!=="partner"&&maxAsym>0.12)?`${scTiming}% Optimum – Bases L/R um ${(maxAsym*100).toFixed(0)}% versetzt`:`${scTiming}% Optimum – Kopplungs-Versatz (${lagMs}ms) Base/Flyer`},
+{k:"Drehmoment",s:scTorque,sub:trick==="twist"?(twistBeforePeak>0.26?"Früh":"Timing Ok"):(trick==="rewind"?"Roll-Flow":`${Math.round(180-midBend)}° Linie`),win:ph2Win,good:trick==="rewind"?`${scTorque}% Optimum – kontrolliertes Aufrollen über Kopf`:(trick==="handstand"?`${scTorque}% Optimum – stabile Handstand-Linie`:`${scTorque}% Optimum – feste Rumpfspannung`),pot:trick==="twist"?`${scTorque}% Optimum – erst ausstrecken, dann eindrehen`:(trick==="handstand"?`${scTorque}% Optimum – Hohlkreuz kopfüber vermeiden`:`${scTorque}% Optimum – Rumpfspannung noch aktiver halten`)},
+{k:"Hub",s:scHub,sub:`${lift.toFixed(2)}x Rumpf`,win:ph2Win,good:`${scHub}% Optimum – kraftvoller Hub (${lift.toFixed(2)}x Rumpflänge)`,pot:`${scHub}% Optimum – mehr Tiefe im Dip & volle Beinstreckung`}
+];
+
+const totalOpt=Math.round(kps.reduce((a,b)=>a+b.s,0)/kps.length);
+const sortedKps=[...kps].sort((a,b)=>b.s-a.s);
+const topGood=sortedKps.slice(0,2);
+const topPot=sortedKps.slice(-2).reverse();
+
+let p1S="",p1C="";
+if(trick==="entry"){
+p1S=`Sauberer Einstiegs-Transfer (${viewLabels[view]}) vom Boden in Richtung Stunt-Zentrum.`;
+p1C=setup==="partner"?"Hüfte beim Aufsteigen eng an der Base vorbeiführen – Brust stolz oben halten.":(setup==="group"?"Backspot führt an Hüfte/Knöcheln vertikal hoch, Bases fangen mittig ab.":"Einstiegs-Schritt direkt ins Zentrum zwischen beide Bases setzen.");
+}else if(view!=="side"&&setup!=="partner"&&maxAsym>0.12){
+p1S=`Klarer Dip-Start (Kniewinkel ${Math.round(minKnee)}°) im ${setupLabels[setup]}.`;
+p1C=`Bases L/R synchronisieren (${(maxAsym*100).toFixed(0)}% Versatz): Beide Seiten gleichzeitig durchstrecken.`;
+}else{
+p1S=`Saubere Kopplung (${Math.abs(lagMs)}ms) aus dem Dip (Kniewinkel ${Math.round(minKnee)}°).`;
+p1C=Math.abs(lagMs)>130?(lagMs>0?`Flyer zieht ${lagMs}ms zu spät an – Spannung schon im Dip-Boden festmachen.`:`Flyer springt ${Math.abs(lagMs)}ms vor dem Push weg – erst Druck der Bases abwarten.`):(minKnee>142?"Dip 5–10 cm tiefer setzen für mehr Bein-Impuls.":"Aus dem Dip-Boden ohne Pause explosiv nach oben schieben.");
+}
+
+let p2S="",p2C="";
+if(trick==="rewind"){
+p2S=`Kontrollierte Aufroll-Dynamik durch die Überkopf-Phase am Scheitelpunkt (${ser[pk].t.toFixed(2)}s).`;
+p2C=midBend>26?"Hüfte aktiv über die Schulterachse ziehen und kompakt bleiben, um den Scheitelpunkt hoch zu halten.":"Nach dem Aufrollen Beine im höchsten Punkt blitzschnell zur Landung öffnen.";
+}else if(trick==="handstand"){
+p2S=`Saubere Überkopf-Inversion (${Math.round(180-midBend)}° Körperlinie) bei ${ser[pk].t.toFixed(2)}s.`;
+p2C=midBend>22?`Hohlkreuz kopfüber (${Math.round(midBend)}° Knick): Gesäß & Rippen festziehen, Schultern aktiv rausdrücken.`:(setup==="partner"?"Base hält Handgelenke/Schultern direkt unter dem Flyer-Schwerpunkt.":"Bases stabilisieren gemeinsam die vertikale Achse im Übergang.");
+}else if(trick==="twist"){
+p2S=twistBeforePeak<=0.26?`Sauberer Twist-Zeitpunkt (${twistBeforePeak.toFixed(2)}s vor Peak) nach vertikalem Push.`:`Hohe Drehgeschwindigkeit in der Rotation.`;
+p2C=twistBeforePeak>0.26?`Früh-Twist (${twistBeforePeak.toFixed(2)}s vor Peak): Erst vertikal ausstrecken, dann Schulter/Hüfte eindrehen.`:"Arme eng an die Körperachse ziehen – Blick früh zum Catch-Punkt führen.";
+}else{
+p2S=`Kraftvoller vertikaler Hub (${lift.toFixed(2)}x Rumpflänge) mit ${peakVelF.toFixed(1)}x/s Steigtempo.`;
+p2C=lift<0.78?(setup==="group"?"Bases & Backspot drücken den Push gemeinsam bis in die volle Armstreckung durch.":"Bases drücken Beine & Schultern bis in die volle Streckung durch."):"Im höchsten Punkt Hüfte & Knie aktiv durchdrücken, um maximale Höhe zu sichern.";
+}
+
+let p3S="",p3C="";
+if(absDrift>driftThresh){
+p3S=`Aktives Abfangen im Catch bei ${ph3[0].t.toFixed(2)}s.`;
+p3C=setup==="partner"?`Schwerpunkt weicht ${driftDirText} ab: Base wandert aktiv unter den Flyer, Flyer hält Hüfte im Lot.`:`Schwerpunkt weicht ${driftDirText} ab: Bases schieben geschlossen unter die Mitte, Flyer zieht Bauchnabel ein.`;
+}else if(apexDrop>0.32){
+p3S=`Präzise Zielachse (${viewLabels[view]}) direkt auf der Lot-Linie.`;
+p3C=`Catch-Höhe halten (${(apexDrop*100).toFixed(0)}% Einsinken): Bases fangen aktiv oben mit gestreckten Armen ab.`;
+}else{
+p3S=`Stabile Zielachse im Catch (${ph3[0].t.toFixed(2)}s) & sauberes Einfrieren auf der Lot-Linie.`;
+p3C=catchBend>20?`Hüftknick im Catch (${Math.round(catchBend)}°) vermeiden: Gesäß anspannen & Blick geradeaus.`:"Top-Position sofort einfrieren und Spannung für die nächste Transition halten.";
+}
+
+const phases=[
+{t:`1. Dip & Timing (${setupLabels[setup]})`,win:ph1Win,s:p1S,c:p1C,f:scTiming<75},
+{t:`2. ${trickLabels[trick]} & Hub`,win:ph2Win,s:p2S,c:p2C,f:scHub<75||scTempo<75||scTorque<75},
+{t:`3. Achse & Catch (${viewLabels[view]})`,win:ph3Win,s:p3S,c:p3C,f:scAxis<75}
+];
+
+scanMeta.textContent=`${setupLabels[setup]} | ${trickLabels[trick]} | Gesamt: ${totalOpt}%`;
+timelineMarkers.textContent="";
+
+const hdr1=addEl(findingsList,"div","section-header");
+addEl(hdr1,"span","",`🎯 5 KEYPOINTS – OPTIMUM-% (GESAMT ${totalOpt}%)`);
+addEl(hdr1,"span","","Tippen = Phasen-Loop");
+
+const grid=addEl(findingsList,"div","pillars-grid");
+kps.forEach(kp=>{
+const isOk=kp.s>=75&&kp.k!==topPot[0].k;
+const pill=addEl(grid,"div","pillar-pill "+(isOk?"ok":"focus"));
+addEl(pill,"div","pillar-label",kp.k);
+addEl(pill,"div","pillar-pct",`${kp.s}%`);
+addEl(pill,"div","pillar-sub",kp.sub);
+pill.addEventListener("click",()=>playPhaseWindow(kp.win,null));
+});
+
+const sumGrid=addEl(findingsList,"div","summary-grid");
+const boxG=addEl(sumGrid,"div","sum-box good");
+addEl(boxG,"div","sum-head","✅ Was war gut");
+addEl(boxG,"div","sum-list",`• ${topGood[0].k}: ${topGood[0].good}
+• ${topGood[1].k}: ${topGood[1].good}`);
+
+const boxP=addEl(sumGrid,"div","sum-box pot");
+addEl(boxP,"div","sum-head","🎯 Wo liegt Potenzial");
+addEl(boxP,"div","sum-list",`• ${topPot[0].k}: ${topPot[0].pot}
+• ${topPot[1].k}: ${topPot[1].pot}`);
+
+phases.forEach(ph=>{
+if(video.duration>0){const midT=(ph.win.s+ph.win.e)/2;const d=addEl(timelineMarkers,"div","marker-dot "+(ph.f?"focus":"good"));d.style.left=((midT/video.duration)*100)+"%";}
+const card=addEl(findingsList,"div","phase-card "+(ph.f?"focus-card":"good-card"));
+const top=addEl(card,"div","phase-top");addEl(top,"span","phase-title",ph.t);addEl(top,"span","phase-time",`${ph.win.s.toFixed(2)}s–${ph.win.e.toFixed(2)}s`);
+const r1=addEl(card,"div","cue-row");addEl(r1,"span","cue-tag stark","Stark");addEl(r1,"span","",ph.s);
+const r2=addEl(card,"div","cue-row");addEl(r2,"span","cue-tag cue","Cue");addEl(r2,"span","",ph.c);
+addEl(card,"div","phase-hint",`▶ Tippen für 0,25x Phasen-Loop (${ph.win.s.toFixed(2)}s bis ${ph.win.e.toFixed(2)}s)`);
+card.addEventListener("click",()=>playPhaseWindow(ph.win,card));
+});
+
+video.currentTime=inTime;renderCurrentFrame();
+}
+
+function playPhaseWindow(win,cardEl){
+loopMode='phase';
+loopStart=win.s;
+loopEnd=Math.max(win.s+0.22,win.e);
+document.querySelectorAll('.phase-card').forEach(c=>c.classList.remove('selected-phase'));
+if(cardEl)cardEl.classList.add('selected-phase');
+updateTrimUI();
+video.currentTime=loopStart;
+video.playbackRate=0.25;
+speedIndex=1;
+g('btn-speed').textContent="0.25x";
+video.play();
+g('btn-play').textContent="⏸ Pause";
+renderLoop();
+}
+
+g('btn-play').addEventListener('click',async()=>{
+if(!video.src)return;
+if(video.paused){
+if(loopMode!=='off'&&(video.currentTime<loopStart||video.currentTime>=loopEnd))video.currentTime=loopStart;
+video.playbackRate=speeds[speedIndex];
+await video.play();
+g('btn-play').textContent="⏸ Pause";
+renderLoop();
+}else{
+video.pause();
+g('btn-play').textContent="⏯ Play";
+}
+});
+
+g('btn-speed').addEventListener('click',e=>{speedIndex=(speedIndex+1)%speeds.length;video.playbackRate=speeds[speedIndex];e.target.textContent=speeds[speedIndex]+"x";});
+g('btn-prev').addEventListener('click',()=>{if(video.src){video.pause();g('btn-play').textContent="⏯ Play";seekV(Math.max(0,video.currentTime-0.033));}});
+g('btn-next').addEventListener('click',()=>{if(video.src){video.pause();g('btn-play').textContent="⏯ Play";seekV(Math.min(video.duration,video.currentTime+0.033));}});
+function seekV(t){if(!Number.isFinite(t))return;updTime(t);if(video.seeking)desiredSeekTime=t;else{desiredSeekTime=null;try{video.currentTime=t;}catch(_){}}}
+scrubber.addEventListener('input',()=>{if(!video.src)return;if(!video.paused){video.pause();g('btn-play').textContent="⏯ Play";}seekV(parseFloat(scrubber.value));});
+video.addEventListener('seeked',()=>{if(isScanning)return;if(desiredSeekTime!==null){const n=desiredSeekTime;desiredSeekTime=null;video.currentTime=n;return;}updTime(video.currentTime);renderCurrentFrame();});
+
+g('btn-loop-toggle').addEventListener('click',()=>{
+if(loopMode==='phase'){loopMode='trick';loopStart=inTime;loopEnd=outTime;document.querySelectorAll('.phase-card').forEach(c=>c.classList.remove('selected-phase'));}
+else if(loopMode==='trick'){loopMode='off';}
+else{loopMode='trick';loopStart=inTime;loopEnd=outTime;}
+updateTrimUI();
+});
+
+function renderLoop(){
+if(!video.paused&&!video.ended){
+if(loopMode!=='off'&&video.currentTime>=loopEnd)video.currentTime=loopStart;
+updTime(video.currentTime);
+renderCurrentFrame();
+requestAnimationFrame(renderLoop);
+}else if(video.ended)g('btn-play').textContent="⏯ Play";
+}
+function updTime(t){scrubber.value=t;timeDisplay.textContent=String(Math.floor(t/60)).padStart(2,'0')+":"+((t%60).toFixed(1)).padStart(4,'0');}
+
+function renderCurrentFrame(){
+if(video.readyState<2)return;const k=Math.round(video.currentTime*25);if(poseCache.has(k)){drawScene(poseCache.get(k));return;}
+if(!poseLandmarker){ctx.drawImage(video,0,0,canvas.width,canvas.height);drawLines();return;}
+if(isProcessingAI){pendingSeek=true;return;}isProcessingAI=true;aiCtx.drawImage(video,0,0,aiCanvas.width,aiCanvas.height);
+setTimeout(()=>{try{const ps=poseLandmarker.detect(aiCanvas).landmarks||[];poseCache.set(k,ps);drawScene(ps);}catch(_){ctx.drawImage(video,0,0,canvas.width,canvas.height);}finally{isProcessingAI=false;if(pendingSeek){pendingSeek=false;renderCurrentFrame();}}},0);
+}
+
+function drawScene(poses){
+ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(video,0,0,canvas.width,canvas.height);
+if(showLot&&lotX!==null){ctx.beginPath();ctx.moveTo(lotX*canvas.width,0);ctx.lineTo(lotX*canvas.width,canvas.height);ctx.strokeStyle="rgba(16,185,129,0.55)";ctx.setLineDash([6,5]);ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);}
+if(showTrail&&trickFrames.length>1){const vis=trickFrames.filter(f=>f.t>=inTime&&f.t<=Math.min(outTime,video.currentTime+0.04));for(let i=1;i<vis.length;i++){ctx.beginPath();ctx.moveTo(vis[i-1].flyer.comX*canvas.width,vis[i-1].flyer.comY*canvas.height);ctx.lineTo(vis[i].flyer.comX*canvas.width,vis[i].flyer.comY*canvas.height);ctx.strokeStyle=vis[i].flyer.inv?"#ec4899":"#38bdf8";ctx.lineWidth=3.5;ctx.lineCap="round";ctx.stroke();}}
+const near=trickFrames.reduce((b,f)=>!b||Math.abs(f.t-video.currentTime)<Math.abs(b.t-video.currentTime)?f:b,null);
+if(near&&Math.abs(near.t-video.currentTime)<0.12){
+[near.flyer,...near.bases].forEach((b,idx)=>{const isF=idx===0,col=isF?(b.bend>26?"#ef4444":(b.inv?"#ec4899":"#38bdf8")):"#10b981";ctx.beginPath();if(isF&&b.inv){ctx.moveTo(b.wrist.x*canvas.width,b.wrist.y*canvas.height);ctx.lineTo(b.sh.x*canvas.width,b.sh.y*canvas.height);ctx.lineTo(b.hip.x*canvas.width,b.hip.y*canvas.height);ctx.lineTo(b.ank.x*canvas.width,b.ank.y*canvas.height);}else{ctx.moveTo(b.ank.x*canvas.width,b.ank.y*canvas.height);ctx.lineTo(b.hip.x*canvas.width,b.hip.y*canvas.height);ctx.lineTo(b.sh.x*canvas.width,b.sh.y*canvas.height);}ctx.strokeStyle=col;ctx.lineWidth=isF?4.5:3;ctx.lineCap="round";ctx.stroke();if(isF){ctx.beginPath();ctx.arc(b.comX*canvas.width,b.comY*canvas.height,6.5,0,2*Math.PI);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();}});
+}else if(poses&&poses.length){extractPersons(poses).forEach(b=>{ctx.beginPath();ctx.moveTo(b.ank.x*canvas.width,b.ank.y*canvas.height);ctx.lineTo(b.hip.x*canvas.width,b.hip.y*canvas.height);ctx.lineTo(b.sh.x*canvas.width,b.sh.y*canvas.height);ctx.strokeStyle="#38bdf8";ctx.lineWidth=3;ctx.stroke();});}
+drawLines();ctx.restore();
+}
+
+g('btn-lot').addEventListener('click',()=>{showLot=!showLot;g('btn-lot').classList.toggle('active-toggle',showLot);renderCurrentFrame();});
+g('btn-trail').addEventListener('click',()=>{showTrail=!showTrail;g('btn-trail').classList.toggle('active-toggle',showTrail);renderCurrentFrame();});
+g('btn-draw').addEventListener('click',()=>{isDrawingMode=!isDrawingMode;g('btn-draw').classList.toggle('active-tool',isDrawingMode);canvas.style.touchAction=isDrawingMode?"none":"auto";});
+g('btn-clear').addEventListener('click',()=>{customLines=[];renderCurrentFrame();});
+canvas.addEventListener('pointerdown',e=>{if(!video.src||!isDrawingMode)return;isDrawing=true;const r=canvas.getBoundingClientRect();currentLine={s:{x:((e.clientX-r.left)/r.width)*canvas.width,y:((e.clientY-r.top)/r.height)*canvas.height}};currentLine.e={...currentLine.s};});
+canvas.addEventListener('pointermove',e=>{if(!isDrawingMode||!isDrawing)return;const r=canvas.getBoundingClientRect();currentLine.e={x:((e.clientX-r.left)/r.width)*canvas.width,y:((e.clientY-r.top)/r.height)*canvas.height};renderCurrentFrame();});
+canvas.addEventListener('pointerup',()=>{if(isDrawingMode&&isDrawing){isDrawing=false;if(currentLine)customLines.push(currentLine);currentLine=null;}});
+function drawLines(){ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;(currentLine?[...customLines,currentLine]:customLines).forEach(l=>{ctx.beginPath();ctx.moveTo(l.s.x,l.s.y);ctx.lineTo(l.e.x,l.e.y);ctx.stroke();});}
+</script></body></html>

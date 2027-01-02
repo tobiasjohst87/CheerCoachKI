@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>CheerCoach V31</title>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --panel-bg: #131b2e;
+            --card-bg: #0f172a;
+            --accent: #ec4899;
+            --ok-color: #10b981;
+            --warn-color: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        html, body { background: var(--bg-dark); color: var(--text-main); min-height: 100dvh; width: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        body { display: flex; flex-direction: column; }
+        header { background: var(--panel-bg); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; gap: 6px; }
+        header h1 { font-size: .95rem; display: flex; align-items: center; gap: 6px; }
+        .badge { font-size: .71rem; padding: 4px 8px; border-radius: 6px; background: #1e293b; color: var(--text-muted); font-weight: 700; border: 1px solid #334155; }
+        .badge.ready { color: var(--ok-color); border-color: rgba(16,185,129,.4); }
+        .badge.error { color: var(--danger); border-color: rgba(239,68,68,.4); }
+        .workspace { position: relative; width: 100%; height: 40dvh; min-height: 215px; display: flex; justify-content: center; align-items: center; background: #000; overflow: hidden; }
+        video { position: absolute; width: 1px; height: 1px; opacity: .01; pointer-events: none; }
+        canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .scan-overlay { display: none; position: absolute; inset: 0; background: rgba(9,13,22,.92); backdrop-filter: blur(4px); flex-direction: column; justify-content: center; align-items: center; padding: 20px; z-index: 20; text-align: center; }
+        .progress-track { width: 82%; max-width: 320px; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; margin: 12px 0 8px; border: 1px solid #334155; }
+        .progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #ec4899); transition: width .08s linear; }
+        .controls-container { background: var(--panel-bg); padding: 8px 12px; border-bottom: 1px solid #1e293b; }
+        .mode-bar { display: flex; gap: 6px; margin-bottom: 6px; }
+        select { flex: 1; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 6px 8px; font-size: .74rem; font-weight: 600; }
+        .timeline-wrapper { position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+        .slider-box { position: relative; flex: 1; display: flex; align-items: center; height: 30px; }
+        .trim-bar { position: absolute; height: 8px; background: rgba(56,189,248,.28); border-radius: 4px; pointer-events: none; }
+        .loop-highlight { position: absolute; height: 14px; background: rgba(236,72,153,.45); border-left: 2px solid #ec4899; border-right: 2px solid #ec4899; pointer-events: none; border-radius: 4px; display: none; z-index: 1; }
+        .timeline-markers { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+        .marker-dot { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 8px; height: 16px; background: #38bdf8; border: 1.5px solid #fff; border-radius: 3px; }
+        .marker-dot.cut { width: 3px; height: 22px; background: #f59e0b; border: none; }
+        .marker-dot.focus { background: #f59e0b; }
+        .marker-dot.good { background: #10b981; }
+        input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; cursor: pointer; z-index: 2; }
+        .time-display { font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 64px; text-align: right; }
+        .btn-group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+        .btn-group:last-child { margin-bottom: 0; }
+        button, .file-label { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 7px 8px; border-radius: 8px; font-size: .74rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; touch-action: manipulation; }
+        button:active, .file-label:active { transform: scale(.97); }
+        button.primary { background: var(--accent); border-color: var(--accent); font-weight: 700; }
+        button.scan-btn { background: linear-gradient(135deg, #2563eb, #db2777); border: none; font-weight: 700; flex: 1; }
+        button.trim-btn { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.4); color: #7dd3fc; font-weight: 600; }
+        button.active-toggle { background: rgba(56,189,248,.22); border-color: #38bdf8; color: #38bdf8; font-weight: 600; }
+        button.active-loop { background: rgba(236,72,153,.25); border-color: var(--accent); color: #f472b6; font-weight: 700; }
+        button.active-tool { background: var(--warn-color); color: #000; font-weight: 700; }
+        input[type=file] { display: none; }
+        .seq-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 6px; }
+        .seq-chip { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 5px 8px; font-size: .72rem; display: flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+        .seq-chip.active { border-color: #ec4899; background: rgba(236,72,153,.15); }
+        .seq-chip select { padding: 2px 4px; font-size: .7rem; border-radius: 5px; }
+        .findings-section { padding: 10px 12px 26px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; color: var(--text-muted); font-weight: 700; }
+        .pillars-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; }
+        .pillar-pill { background: var(--card-bg); border: 1px solid #1e293b; border-radius: 8px; padding: 6px 3px; text-align: center; cursor: pointer; }
+        .pillar-pill.ok { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.08); }
+        .pillar-pill.focus { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.09); }
+        .pillar-label { font-size: .58rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+        .pillar-pct { font-size: .86rem; font-weight: 900; margin-top: 1px; }
+        .pillar-pill.ok .pillar-pct { color: #34d399; }
+        .pillar-pill.focus .pillar-pct { color: #fbbf24; }
+        .pillar-sub { font-size: .62rem; color: #cbd5e1; margin-top: 1px; font-weight: 600; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .sum-card { background: var(--card-bg); border: 1px solid #1e293b; border-radius: 9px; padding: 8px 10px; }
+        .sum-card.good { border-top: 3px solid var(--ok-color); }
+        .sum-card.pot { border-top: 3px solid var(--warn-color); }
+        .sum-title { font-size: .73rem; font-weight: 800; margin-bottom: 4px; }
+        .sum-card.good .sum-title { color: #34d399; }
+        .sum-card.pot .sum-title { color: #fbbf24; }
+        .sum-item { font-size: .73rem; line-height: 1.35; color: #e2e8f0; margin-bottom: 3px; }
+        .phase-card { background: var(--card-bg); border: 1px solid #1e293b; border-left: 4px solid #38bdf8; border-radius: 9px; padding: 9px 11px; cursor: pointer; transition: transform .08s; }
+        .phase-card.good-card { border-left-color: var(--ok-color); }
+        .phase-card.focus-card { border-left-color: var(--warn-color); }
+        .phase-card.selected-phase { box-shadow: 0 0 0 1.5px #ec4899; background: #131d33; }
+        .phase-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; }
+        .phase-title { font-size: .82rem; font-weight: 800; }
+        .phase-time { font-size: .70rem; font-weight: 700; background: rgba(56,189,248,.16); color: #7dd3fc; padding: 2px 6px; border-radius: 5px; font-variant-numeric: tabular-nums; }
+        .cue-row { font-size: .77rem; line-height: 1.38; margin-bottom: 4px; display: flex; gap: 6px; align-items: flex-start; }
+        .role-tag { font-size: .64rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; white-space: nowrap; margin-top: 2px; background: rgba(56,189,248,.2); color: #7dd3fc; }
+        .role-tag.bases { background: rgba(168,85,247,.22); color: #d8b4fe; }
+        .cue-tag { font-size: .64rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; white-space: nowrap; margin-top: 2px; }
+        .cue-tag.stark { background: rgba(16,185,129,.2); color: #34d399; }
+        .cue-tag.cue { background: rgba(245,158,11,.22); color: #fbbf24; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🎀 CheerCoach V31</h1>
+        <div style="display:flex;gap:5px;align-items:center">
+            <div class="badge" id="overall-score" style="display:none">Gesamt --%</div>
+            <div class="badge" id="ai-status">⏳ Starte KI...</div>
+        </div>
+    </header>
+    <div class="workspace" id="workspace">
+        <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
+        <canvas id="output_canvas"></canvas>
+        <div class="scan-overlay" id="scan-overlay">
+            <div style="font-weight:700;font-size:.92rem">⛓️ Analysiere Sequenz...</div>
+            <div class="progress-track"><div class="progress-fill" id="scan-progress"></div></div>
+            <div style="font-size:.76rem;color:#94a3b8" id="scan-status-text">Initialisiere (0%)</div>
+        </div>
+    </div>
+    <div class="controls-container">
+        <div class="mode-bar">
+            <select id="sel-setup">
+                <option value="auto">👥 Setup: Auto</option>
+                <option value="partner">👤 Partnerstunt</option>
+                <option value="double">👥 Doublebase</option>
+                <option value="group">👨‍👩‍👧‍👦 Groupstunt</option>
+            </select>
+            <select id="sel-view">
+                <option value="auto">🎥 Blick: Auto</option>
+                <option value="front">🎥 Frontal / Rücken</option>
+                <option value="side">🎥 Seite (90°)</option>
+                <option value="diag">🎥 Diagonal (45°)</option>
+            </select>
+        </div>
+        <div class="seq-bar" id="seq-bar"></div>
+        <div class="timeline-wrapper">
+            <div class="slider-box">
+                <div class="trim-bar" id="trim-bar"></div>
+                <div class="timeline-markers" id="timeline-markers"></div>
+                <div class="loop-highlight" id="loop-highlight"></div>
+                <input type="range" id="scrubber" value="0" min="0" max="100" step="0.01">
+            </div>
+            <div class="time-display" id="time-display">00:00.0</div>
+        </div>
+        <div class="btn-group">
+            <label class="file-label" for="video-upload">📁 Video</label>
+            <input type="file" id="video-upload" accept="video/*">
+            <button class="trim-btn" id="btn-set-start">📍 Start</button>
+            <button class="trim-btn" id="btn-add-cut">✂️ Schnitt</button>
+            <button class="trim-btn" id="btn-set-end">🏁 Ende</button>
+            <button class="scan-btn" id="btn-scan">⚡ Analyse</button>
+        </div>
+        <div class="btn-group">
+            <button id="btn-prev">◀</button>
+            <button class="primary" id="btn-play">⏯ Play</button>
+            <button id="btn-next">▶</button>
+            <button id="btn-speed">0.25x</button>
+            <button id="btn-loop-mode" class="active-loop">🔁 Loop: Phase</button>
+            <button id="btn-axis" class="active-toggle">📏 Achse</button>
+            <button id="btn-trail" class="active-toggle">✨ Spur</button>
+            <button id="btn-draw">✏</button>
+            <button id="btn-clear">🗑️</button>
+        </div>
+    </div>
+    <div class="findings-section" id="findings-list">
+        <div class="section-header"><span>🎯 MODULARE SEQUENZ-ANALYSE (L3–6)</span><span id="scan-meta">Bereit</span></div>
+        <div class="phase-card good-card">
+            <div class="phase-top"><span class="phase-title">V31: 11 Trick-Profile, 5-Phasen-Baskets & Inversions</span></div>
+            <div class="cue-row"><span class="cue-tag stark">Neu</span><span>Differenziert Aufgänge, Transitions, Holds, 5-Phasen-Baskets und Einroll- vs. Handstand-Inversions.</span></div>
+            <div class="cue-row"><span class="cue-tag cue">Schnitt</span><span>Setze Start, Schnitte (✂️) und Ende auf der Timeline und wähle pro Abschnitt den Typ.</span></div>
+        </div>
+    </div>
+    <script type="module" src="./app.js"></script>
+</body>
+</html>
